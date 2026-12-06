@@ -439,6 +439,7 @@ function round(animateOpening = false, introducePaper = false) {
       floor.inert = false;
       run.paperWait = 0;
       deliverPaper(true);
+      paper.addEventListener("click", ready, { once: true });
       startPreview();
     },finish);
   }
