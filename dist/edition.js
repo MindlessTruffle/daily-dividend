@@ -19,9 +19,9 @@ export function yearRoute(completed, changed = false) {
 
 export function yearStamp(issue) {
   const logo = issue.company.toLowerCase();
-  return `<div class="opening-stamp" aria-label="${issue.company}, ${issue.year}">
-    <small>${issue.company}</small><div class="stamp-line"><svg class="stamp-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="pencil-reveal"><path pathLength="1" d="M-5 1 L69 5 L-5 13 L69 19 L-5 27 L69 33 L-5 41 L69 47 L-5 55 L69 61 L-5 68" /></mask></defs><image href="assets/dividend/stamp-${logo}.png" width="64" height="64" mask="url(#pencil-reveal)"/></svg>
-    <canvas class="stamp-year" width="23" height="7" aria-hidden="true"></canvas></div></div>`;
+  return `<div class="opening-stamp" role="img" aria-label="Predict the monthly stock price of ${issue.company} in ${issue.year}">
+    <small>Predict the monthly stock price of</small><div class="stamp-line"><svg class="stamp-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="pencil-reveal"><path pathLength="1" d="M-5 1 L69 5 L-5 13 L69 19 L-5 27 L69 33 L-5 41 L69 47 L-5 55 L69 61 L-5 68" /></mask></defs><image href="assets/dividend/stamp-${logo}.png" width="64" height="64" mask="url(#pencil-reveal)"/></svg>
+    <strong>${issue.company}</strong></div><small>in</small><div><canvas class="stamp-year" width="23" height="7" aria-hidden="true"></canvas></div></div>`;
 }
 
 // Five-by-seven bitmap numerals keep the same baseline and pixel pitch throughout the count.
@@ -32,28 +32,33 @@ const numerals = [
 ];
 export function countYear(canvas,year,reduced,onBeat) {
   const ctx=canvas.getContext("2d"), start=performance.now();
-  let previous=-1, lastBeat=-1;
+  const digits = String(year).split("").map(Number);
+  let lastBeat = -1;
+  function numeral(digit, column, offset) {
+    numerals[digit].forEach((row,y) => {
+      for(let x=0;x<5;x++) if(row & (16>>x)) ctx.fillRect(column*6+x,y+offset,1,1);
+    });
+  }
   function draw(now) {
     if (!canvas.isConnected) return;
-    const t=reduced ? 1 : Math.min(1, Math.max(0,(now-start-110)/1120));
-    const count=Math.floor(year*(1-(1-t)**2));
-    if(count!==previous){
-      previous=count;
-      ctx.clearRect(0,0,23,7);
-      ctx.fillStyle="#fff2cf";
-      Array.from(String(count).padStart(4,"0")).forEach((digit,i)=>{
-        numerals[digit].forEach((row,y)=>{
-          for(let x=0;x<5;x++) if(row & (16>>x)) ctx.fillRect(i*6+x,y,1,1);
-        });
-      });
-      canvas.dataset.year=String(count);
-    }
-    const beat = Math.floor(t*8);
-    if (beat!==lastBeat && (t>0 || reduced)) {
-      lastBeat=beat;
-      onBeat(beat);
-    }
-    if(t<1) requestAnimationFrame(draw);
+    const time = reduced ? 4 : Math.min(4, Math.max(0,now-start)/450);
+    ctx.clearRect(0,0,23,7);
+    ctx.fillStyle="#fff2cf";
+    let visible = "";
+    digits.forEach((target,i) => {
+      const progress = Math.min(1,Math.max(0,time-i));
+      const turns = (10+target)*(1-(1-progress)**2);
+      const value = Math.floor(turns);
+      const offset = Math.floor((turns-value)*8);
+      visible += value%10;
+      numeral(value%10,i,-offset);
+      if(offset) numeral((value+1)%10,i,8-offset);
+    });
+    canvas.dataset.year = visible;
+    const beat = Math.floor(time*2);
+    if(beat !== lastBeat && !reduced) onBeat(beat);
+    lastBeat = beat;
+    if(time<4) requestAnimationFrame(draw);
   }
   draw(start);
 }
@@ -85,7 +90,7 @@ export function newspaper(issue, month, items, extras, formatDate, esc, pressLea
     <h3>${esc(a.title)}</h3><details><summary>Story details</summary>
     ${a.quote ? `<blockquote>“${esc(a.quote)}” <cite>— ${esc(a.source)}</cite></blockquote>` : ""}
     <p>${esc(a.body)}</p><div class="press-credit">${esc(a.source)}${a.license ? " · CC BY-SA 4.0" : ""}</div></details></article>`;
-  const picture = photo?.image ? `<details class="picture-wire"><summary>Photo archive · ${formatDate(photo.date)}</summary><figure>
+  const picture = photo?.image ? `<details open class="picture-wire"><summary>Photo archive · ${formatDate(photo.date)}</summary><figure>
     <img loading="lazy" alt="${esc(photo.title)}" src="${esc(photo.image)}"><figcaption>${esc(photo.title)} · ${esc(photo.credit)}</figcaption></figure></details>` : "";
   return `<div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; FINANCIAL EDITION</small><h2>The Dividend Dispatch</h2><div class="press-folio"><b>${issueDate}</b><span>${esc(issue.company)} · ${esc(issue.symbol)}</span></div></header><div class="press-columns">${articles.map(story).join("")}</div>${picture}</div>`;
 

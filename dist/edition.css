@@ -200,3 +200,15 @@ dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
 .season-pane[data-season=summer]::before {background-position:50% 39%}
 .season-pane[data-season=autumn]::before {background-position:35% 47%}
 .trading-floor .news-room {top:max(var(--plot-start),calc(var(--rail-y) + var(--paper-gap,83px) + 18px))}
+
+.opening-center {animation:opening-arrival .4s ease-out both}
+@keyframes opening-arrival {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+.opening-stamp {gap:clamp(6px,1.5vh,16px)}
+.opening-stamp strong {font:clamp(44px,9vw,94px)/1 VT323;color:#fff2cf}
+.opening-stamp .stamp-line {gap:.5em}
+.practice-popup .ranges button.next-range {background:#253239;color:#fff1c7;border:2px dashed #edca85;outline-offset:3px}
+.practice-popup .ranges button[aria-pressed=true]:disabled {color:#b2e8c9;opacity:1;background:#334c43}
+.open-chart-prompt {height:100%;display:grid;place-items:center;font:clamp(24px,5vw,36px)/1 VT323;color:#f7e9c4}
+.headline-stack {pointer-events:none;position:absolute;z-index:20;inset:19% 0 16%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.headline-stack strong {box-sizing:border-box;width:min(84vw,550px);padding:12px 18px;border-block:3px double #615749;background:#f2e8cf;color:#29251e;box-shadow:4px 5px #080e1880;font:bold clamp(17px,2.8vw,26px)/1.13 Georgia,serif}
+@media(prefers-reduced-motion:reduce){.opening-center{animation:none}}

@@ -255,8 +255,13 @@ function start(m, more = false) {
       metric("game_start", { mode, puzzle_day: run.date });
     }
   }
-  guidePending ||= !read("practiceCallCompleted");
+  guidePending ||= !read("twoWeekPracticeCompleted");
   issue = byId.get(run.id);
+  // Earlier saves may contain stories written after the new forecasting cutoff.
+  run.news = issue.months.map((m,i) => {
+    const saved = run.news[i].filter(n => n.date <= m.bars[m.cutoff][0]);
+    return [...saved, ...m.news.filter(n => !saved.some(old => old.url === n.url))].slice(0,2);
+  });
   save();
   create(issue.company.toUpperCase() + " · " + issue.year, "THE CLOSING CALL");
   engine.restore(run.results.length, "", run.results);
@@ -265,7 +270,7 @@ function start(m, more = false) {
   else if (guidePending || (!run.results.length && !run.briefed && !run.openingSeen)) openingDesk();
   else round();
 }
-function round(animateOpening = false) {
+function round(animateOpening = false, introducePaper = false) {
   explorer?.destroy();
   clearFlow();
   setPhase("preview");
@@ -287,7 +292,9 @@ function round(animateOpening = false) {
     '</h1></div></header>' + yearRoute(run.results.length) +
     '<nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Monthly newspaper delivery" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Paper</span></button></nav><span class="delivery-status sr-only" role="status"></span>' +
     chartMarkup +
-    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden>' + paperFor(current) + '</section><div class="command"><div class="decision"><span class="question">Close above or below ' +
+    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden>' + paperFor(current) + '</section><div class="command"><div class="decision"><span class="question">Next 2 weeks · ' +
+    monthName(current).slice(0,3) + " " + Number(m.forecastStart.slice(-2)) + "–" + Number(m.forecastEnd.slice(-2)) +
+    '<br>Up or down from ' +
     price(cut[4]) +
     '?</span><div class="call-controls"><button data-act="down" disabled><img class="action-sprite point-down" src="assets/dividend/play.png" alt=""> DOWN</button><button data-act="up" disabled><img class="action-sprite point-up" src="assets/dividend/play.png" alt=""> UP</button></div></div><div class="timebox" aria-label="Time remaining"><span class="ds-time-digits">1:00</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   if (current > 0) {
@@ -349,49 +356,92 @@ function round(animateOpening = false) {
     ready,
     name => engine.marketCue(name),
   );
-  if (animateOpening && camera) {
-    const sessions = m.cutoff + 1;
-    const started = performance.now();
-    let lastOpeningSession = 0;
-    function opening(t) {
-      if (phase !== "preview") return;
-      const progress = Math.min(1, Math.max(0, t - started) / (sessions * 85));
-      const session = Math.floor(progress * sessions);
-      if (session > lastOpeningSession) {
-        engine.printTick(progress);
-        lastOpeningSession = session;
+  if (introducePaper) {
+    const floor = $(".trading-floor");
+    floor.inert = true;
+    stampHeadlines(floor);
+    return;
+  }
+  startPreview();
+  function startPreview() {
+    if (animateOpening && camera) {
+      const sessions = m.cutoff + 1;
+      const started = performance.now();
+      let lastOpeningSession = 0;
+      function opening(t) {
+        if (phase !== "preview") return;
+        const progress = Math.min(1, Math.max(0, t - started) / (sessions * 85));
+        const session = Math.floor(progress * sessions);
+        if (session > lastOpeningSession) {
+          engine.printTick(progress);
+          lastOpeningSession = session;
+        }
+        if (progress === 1) return ready();
+        explorer.ready(camera, sessions, progress);
+        animation = requestAnimationFrame(opening);
       }
-      if (progress === 1) return ready();
-      explorer.ready(camera, sessions, progress);
-      animation = requestAnimationFrame(opening);
+      opening(started);
+      return;
     }
-    opening(started);
-    return;
-  }
-  if (current !== 0 || run.openingSeen) {
-    ready();
-    return;
-  }
-  const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 300
-      : 2400,
-    entered = performance.now();
-  let lastReplayBeat = 0;
-  engine.marketCue("reel-start");
-  function playback(t) {
-    if (phase !== "preview") return;
-    const f = Math.min(1, (t - entered) / duration);
-    explorer.replay(duration === 300 ? 1 : f);
-    const beat = Math.min(11, Math.floor(f * 12));
-    if (duration > 300 && beat > lastReplayBeat) {
-      engine.replayBeat(beat);
-      lastReplayBeat = beat;
+    if (current !== 0 || run.openingSeen) {
+      ready();
+      return;
     }
-    if (f < 1) animation = requestAnimationFrame(playback);
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 300
+        : 2400,
+      entered = performance.now();
+    let lastReplayBeat = 0;
+    engine.marketCue("reel-start");
+    function playback(t) {
+      if (phase !== "preview") return;
+      const f = Math.min(1, (t - entered) / duration);
+      explorer.replay(duration === 300 ? 1 : f);
+      const beat = Math.min(11, Math.floor(f * 12));
+      if (duration > 300 && beat > lastReplayBeat) {
+        engine.replayBeat(beat);
+        lastReplayBeat = beat;
+      }
+      if (f < 1) animation = requestAnimationFrame(playback);
+    }
+    explorer.replay(duration === 300 ? 1 : 0);
+    animation = requestAnimationFrame(playback);
+    hold = setTimeout(ready, duration);
   }
-  explorer.replay(duration === 300 ? 1 : 0);
-  animation = requestAnimationFrame(playback);
-  hold = setTimeout(ready, duration);
+
+  function stampHeadlines(floor) {
+    const paper = $(".paper-delivery");
+    const target = paper.getBoundingClientRect();
+    const stack = document.createElement("div");
+    stack.className = "headline-stack";
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    for (const story of [...floor.querySelectorAll(".press-story h3")].slice(0,2)) {
+      const clipping = document.createElement("strong");
+      clipping.textContent = story.textContent;
+      stack.append(clipping);
+    }
+    floor.append(stack);
+    engine.marketCue("paper");
+    const finish = reduced ? 1150 : 2550;
+    [...stack.children].forEach((clipping,i) => {
+      const rect = clipping.getBoundingClientRect();
+      const dx = target.left+target.width/2-rect.left-rect.width/2;
+      const dy = target.top+target.height/2-rect.top-rect.height/2;
+      if (!reduced) clipping.animate([
+        {opacity:0,transform:"scale(1.3) rotate(-4deg)"},
+        {opacity:1,transform:"scale(1)",offset:.09},
+        {opacity:1,transform:"scale(1)",offset:.76},
+        {opacity:0,transform:`translate(${dx}px,${dy}px) scale(.05)`}
+      ],{duration:finish-i*260,delay:i*260,fill:"both",easing:"ease-in-out"});
+    });
+    hold = setTimeout(() => {
+      stack.remove();
+      floor.inert = false;
+      run.paperWait = 0;
+      deliverPaper(true);
+      startPreview();
+    },finish);
+  }
 }
 function deliverPaper(animate) {
   const button = $(".paper-delivery");
@@ -501,6 +551,7 @@ function call(choice) {
     direction,
     pct,
     points,
+    cutoff: m.cutoff,
     tier: hit ? "rare" : null,
     newScore: total() + points,
     answerText:
@@ -769,7 +820,7 @@ function finish(justCompleted = false) {
     const i = Number(button.dataset.month),
       r = run.results[i],
       m = issue.months[i],
-      cut = m.bars[m.cutoff],
+      cut = m.bars[r.cutoff ?? m.legacyCutoff],
       last = m.bars.at(-1);
     panel.innerHTML =
       '<header><h2 id="panel-title">' +
@@ -886,28 +937,27 @@ function openingDesk() {
       run.deliveryDuration = 2000;
     }
     save();
-    round();
+    round(false,true);
   }
   hold = setTimeout(() => {
     if (!guidePending) return launch();
     practicing = true;
     closeGuide = practicePopup({
       host: controls, history: history[issue.id], reduced,
-      paper: () => paperFor(run.results.length),
       cue: name => engine.marketCue(name),
       tick: progress => engine.printTick(progress),
       payout: () => engine.ringClose(true,1),
       report: reportGuide,
-      complete: () => write("practiceCallCompleted",true),
+      complete: () => write("twoWeekPracticeCompleted",true),
       onDone: launch,
     });
-  }, reduced ? 400 : 2150);
+  }, reduced ? 2200 : 4300);
 }
 function guidedDaily(manual) {
   const prior = read(key("daily"));
   replayJanuary = manual && !!prior?.results?.length;
   guidePending =
-    manual || !read("practiceCallCompleted");
+    manual || !read("twoWeekPracticeCompleted");
   start("daily");
 }
 document.addEventListener("click", e => {
