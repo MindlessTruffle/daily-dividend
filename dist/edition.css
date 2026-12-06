@@ -163,7 +163,6 @@ dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
 @keyframes rail-lift {0%{transform:translateY(0) scale(1)}25%{transform:translateY(-3px) scale(1.055)}65%{transform:translateY(1px) scale(.99)}100%{transform:none}}
 @keyframes slot-strike {0%,26%{background:#fff9d7}55%{background:var(--shine)}75%{background:#fff4c4}}
 .ds-root[data-phase="intro"] .ds-intro {padding-bottom:calc(clamp(23px,5vh,54px) + env(safe-area-inset-bottom))}
-.ds-root[data-phase="intro"] .ds-begin-btn .action-sprite {filter:brightness(0) invert(1) drop-shadow(1px 1px 0 #254740);image-rendering:pixelated}
 @media(max-width:940px){.trading-floor .year-route {width:min(74vw,350px)}}
 @media(max-height:500px){.ds-root[data-phase="intro"] .ds-intro {padding-bottom:calc(15px + env(safe-area-inset-bottom))}}
 @media(max-height:460px) and (min-width:590px){.trading-floor .year-route{width:clamp(136px,25vw,235px)}.rail-track{gap:3px}.season-pane{padding-inline:3px}.rail-cells{gap:2px}}
@@ -229,7 +228,14 @@ dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
   border:4px solid #000!important;background:#9aeec2!important;color:#112c24!important;
   box-shadow:inset 0 2px #dbffe6,inset 0 -4px #65b89a,0 3px #000!important;
 }
-.ds-root[data-phase="intro"] .ds-begin-btn {position:relative;top:-5px}
+.ds-root[data-phase="intro"] .ds-begin-btn {
+  position:relative;top:-5px;display:flex;align-items:center;justify-content:center;gap:.35em;
+  background:#70ff85!important;color:#07170d!important;font-weight:700;
+  letter-spacing:.06em;-webkit-text-stroke:.45px currentColor;
+  box-shadow:inset 0 2px #daffd5,inset 0 -4px #30bb62,0 0 0 3px #e7ffd8,0 5px 0 3px #193324!important;
+}
+.daily-arrow {width:1em;height:1em;flex:none;shape-rendering:crispEdges}
+.ds-root[data-phase="intro"] .ds-begin-btn:focus-visible {outline-color:#ffd36f;outline-offset:6px}
 .opening-ready {min-height:44px;padding:5px 22px 7px;font:28px/1 VT323,monospace;cursor:pointer}
 :is(.opening-ready,.ds-begin-btn):focus-visible {outline:3px solid white;outline-offset:3px}
 .ready-slot {min-height:48px;margin-top:clamp(12px,3vh,28px)}

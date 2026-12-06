@@ -215,7 +215,7 @@ function home() {
   }
   theme.append($(".ds-tagline"), $(".ds-subline"));
   controls.innerHTML =
-    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><img class="endless-icon" src="assets/dividend/endless.png" alt="">Endless market</button><button class="ds-begin-btn" data-act="daily"><img class="action-sprite" src="assets/dividend/play.png" alt=""> ' +
+    '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><img class="endless-icon" src="assets/dividend/endless.png" alt="">Endless market</button><button class="ds-begin-btn" data-act="daily"><svg class="daily-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 8h10V3h3v3h3v3h3v2h2v2h-2v2h-3v3h-3v3h-3v-5H2z" fill="#fff" stroke="#07170d" stroke-width="2" stroke-linejoin="round"/></svg> ' +
     (prior?.results.length === 12
       ? "DAILY RECEIPT"
       : prior

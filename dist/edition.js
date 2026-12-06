@@ -33,6 +33,9 @@ const numerals = [
 export function countYear(canvas,year,reduced,onBeat,onSettled) {
   const ctx=canvas.getContext("2d"), start=performance.now();
   const digits = String(year).split("").map(Number);
+  const spinMs = 900, pauseMs = 150, leadMs = 320, finalHoldMs = 700;
+  const reelMs = spinMs + pauseMs;
+  const spinEnd = (digits.length-1)*reelMs + spinMs;
   let lastBeat = -1;
   function numeral(digit, column, offset) {
     numerals[digit].forEach((row,y) => {
@@ -41,12 +44,12 @@ export function countYear(canvas,year,reduced,onBeat,onSettled) {
   }
   function draw(now) {
     if (!canvas.isConnected) return;
-    const time = reduced ? 4 : Math.min(4, Math.max(0,now-start)/450);
+    const elapsed = reduced ? spinEnd + finalHoldMs : now-start-leadMs;
     ctx.clearRect(0,0,23,7);
     ctx.fillStyle="#fff2cf";
     let visible = "";
     digits.forEach((target,i) => {
-      const progress = Math.min(1,Math.max(0,time-i));
+      const progress = Math.min(1,Math.max(0,(elapsed-i*reelMs)/spinMs));
       const turns = (10+target)*(1-(1-progress)**2);
       const value = Math.floor(turns);
       const offset = Math.floor((turns-value)*8);
@@ -55,10 +58,10 @@ export function countYear(canvas,year,reduced,onBeat,onSettled) {
       if(offset) numeral((value+1)%10,i,8-offset);
     });
     canvas.dataset.year = visible;
-    const beat = Math.floor(time*2);
+    const beat = elapsed >= spinEnd ? 8 : Math.floor(Math.max(0,elapsed)/reelMs*2);
     if(beat !== lastBeat && !reduced) onBeat(beat);
     lastBeat = beat;
-    if(time<4) requestAnimationFrame(draw);
+    if(elapsed < spinEnd + finalHoldMs) requestAnimationFrame(draw);
     else onSettled();
   }
   draw(start);
