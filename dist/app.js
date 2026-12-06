@@ -300,9 +300,7 @@ function round(animateOpening = false, introducePaper = false) {
     '</h1></div></header>' + yearRoute(run.results.length) +
     '<nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Monthly newspaper delivery" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Paper</span></button></nav><span class="delivery-status sr-only" role="status"></span>' +
     chartMarkup +
-    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden>' + paperFor(current) + '</section><div class="command"><div class="decision"><span class="question">Next 2 weeks · ' +
-    monthName(current).slice(0,3) + " " + Number(m.forecastStart.slice(-2)) + "–" + Number(m.forecastEnd.slice(-2)) +
-    '<br>Up or down from ' +
+    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden>' + paperFor(current) + '</section><div class="command"><div class="decision"><span class="question">Up or down from ' +
     price(cut[4]) +
     '?</span><div class="call-controls"><button data-act="down" disabled><img class="action-sprite point-down" src="assets/dividend/play.png" alt=""> DOWN</button><button data-act="up" disabled><img class="action-sprite point-up" src="assets/dividend/play.png" alt=""> UP</button></div></div><div class="timebox" aria-label="Time remaining"><span class="ds-time-digits">1:00</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
   if (current > 0) {

@@ -18,8 +18,8 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
   const modal = document.createElement("dialog");
   modal.className = "practice-popup";
   modal.setAttribute("aria-labelledby","practice-title");
-  modal.innerHTML = `<small>Practice tape · Unscored</small><h2 id="practice-title" aria-live="polite">Explore one year</h2>
-    ${chartMarkup}<p class="practice-hint">A green candle closes higher than it opens. A red one closes lower.</p>
+  modal.innerHTML = `<small>Practice · No points</small><h2 id="practice-title" aria-live="polite">Open the chart</h2>
+    ${chartMarkup}<p class="practice-hint"></p>
     <div class="practice-choices" hidden><button data-practice="down">▼ Down</button><button data-practice="up">▲ Up</button></div>
     <div class="practice-finish" hidden><button class="enter-chart"></button></div>
 `;
@@ -34,12 +34,12 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
   const plot = modal.querySelector(".chart-plot");
   const cover = document.createElement("div");
   cover.className = "open-chart-prompt";
-  cover.textContent = "Open the chart below ↓";
+  cover.textContent = "Tap 1Y below ↓";
   plot.append(cover);
   plot.querySelector("canvas").hidden = true;
   const heading = modal.querySelector("h2"), hint = modal.querySelector(".practice-hint");
   const ranges = [...modal.querySelectorAll("[data-range]")], choices = modal.querySelector(".practice-choices");
-  let frame = 0, submitted = false, step = 0;
+  let frame = 0, finishTimer = 0, submitted = false, step = 0;
   function prompt() {
     ranges.forEach((b,i)=>{
       b.disabled = i!==step;
@@ -47,12 +47,17 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
       b.setAttribute("aria-pressed",String(step>0 && i===step-1));
     });
     if (step < ranges.length) {
-      heading.textContent = ["Tap 1Y","Zoom to 3M","Zoom to 1M"][step];
-      hint.textContent = step === 0 ? "Choose 1Y to see a year of trading." : (host.closest(".ds-root").hasAttribute("data-chart-contrast") ? "Blue closes above its open. Orange closes below." : "Green closes above its open. Red closes below.");
+      const [rise,fall] = host.closest(".ds-root").hasAttribute("data-chart-contrast") ? ["Blue","Orange"] : ["Green","Red"];
+      heading.textContent = ["See one year","Tap 3M for three months","Tap 1M for one month"][step];
+      hint.textContent = [
+        "Each month, guess whether the stock will finish higher or lower two weeks later.",
+        "Each candle shows one trading day.",
+        `${rise} means the price rose from open to close. ${fall} means it fell.`,
+      ][step];
       ranges[step].focus();
     } else {
-      heading.textContent = "Up or down in two weeks?";
-      hint.textContent = "Pick up or down to print the practice tape.";
+      heading.textContent = "Look ahead two weeks";
+      hint.textContent = "Will the price end higher or lower than the last candle? Pick Up or Down.";
       choices.hidden = false;
       choices.firstElementChild.focus();
     }
@@ -64,7 +69,6 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
     if(step===0) {
       cover.remove();
       plot.querySelector("canvas").hidden = false;
-
     }
     report(["1y","3m","1m"][step++]);
     prompt();
@@ -74,32 +78,37 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
     if (!side || submitted || step!==3) return;
     submitted = true;
     choices.hidden = true;
-    heading.textContent = side === "up" ? "Up call locked" : "Down call locked";
-    hint.textContent = "Watch the closing candles.";
+    heading.textContent = side === "up" ? "You picked Up" : "You picked Down";
+    hint.textContent = "Watch the next two weeks unfold.";
     const tape = practiceCandles(known,dates,side);
-    chart.lock(tape);
-    cue("switch");
     const start = performance.now(), duration = reduced ? 850 : 2050;
     let shown = 0;
+    // The practice call resolves even if the browser suspends animation frames.
+    finishTimer = setTimeout(() => {
+      cancelAnimationFrame(frame);
+      heading.textContent = side === "up" ? "It finished higher!" : "It finished lower!";
+      hint.textContent = "Same idea each month. Make 12 two-week predictions to finish the year.";
+      modal.querySelector(".practice-finish").hidden = false;
+      modal.querySelector(".enter-chart").focus();
+      complete();
+      report("complete");
+      chart.reveal(tape,1,1);
+      payout();
+    }, duration);
+    chart.lock(tape);
+    cue("switch");
     function print(now) {
-      const progress = Math.min(1,(now-start)/duration);
+      const progress = Math.max(0,Math.min(1,(now-start)/duration));
       const count = Math.floor(tape.length*progress);
       chart.reveal(tape.slice(0,count),Math.min(1,progress*4),progress);
       if (count>shown) tick(progress);
       shown = count;
-      if (count<tape.length) { frame=requestAnimationFrame(print); return; }
-      payout();
-      heading.textContent = "Right on the money!";
-      hint.textContent = "Ready for your first two-week call?";
-      modal.querySelector(".practice-finish").hidden = false;
-      modal.querySelector(".enter-chart").focus();
-      report("complete");
-      complete();
+      if (progress<1) frame=requestAnimationFrame(print);
     }
     frame=requestAnimationFrame(print);
   };
   const enter=modal.querySelector(".enter-chart");
   enter.textContent="Play";
   enter.onclick=onDone;
-  return () => {cancelAnimationFrame(frame);chart.destroy();modal.close();modal.remove();};
+  return () => {clearTimeout(finishTimer);cancelAnimationFrame(frame);chart.destroy();modal.close();modal.remove();};
 }
