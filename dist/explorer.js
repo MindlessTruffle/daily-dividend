@@ -15,7 +15,7 @@ const dateLabel = (d) =>
   new Date(d + "T12:00Z").toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
-    year: "2-digit",
+    year: "numeric",
     timeZone: "UTC",
   });
 function toolIcon(name) {
@@ -37,11 +37,10 @@ export const chartMarkup = `<section class="chart-lab">
       <button data-fit aria-pressed="true" title="Fit price range">Fit Y</button>
       <button data-reset aria-label="Latest candle" title="Return to latest candle">${toolIcon("latest")}</button>
     </div>
-  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip <img class="action-sprite" src="assets/dividend/play.png" alt=""></button></div></div><output class="chart-readout"></output></section>`;
+  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip <img class="action-sprite" src="assets/dividend/play.png" alt=""></button></div></div></section>`;
 export function createChart(host, known, sealed, onSkip, sound) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
-    label = host.querySelector("output"),
     replay = host.querySelector(".chart-replay"),
     cut = known.length - 1,
     total = known.length + sealed;
@@ -253,28 +252,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
       line(left, y(hover.p), right, y(hover.p), "#dcead588", [2, 3]);
     }
     g.restore();
-    host.classList.toggle("inspecting", !!hover || !!anchor);
-    const b = index < shown ? bars[index] : null;
-    label.textContent = playing
-      ? "Replaying " +
-        dateLabel(known[0][0]) +
-        " – " +
-        dateLabel(bars[hi - 1][0])
-      : anchor
-        ? "Select the second point"
-        : b
-          ? dateLabel(b[0]) +
-            "   O " +
-            b[1].toFixed(2) +
-            "   H " +
-            b[2].toFixed(2) +
-            "   L " +
-            b[3].toFixed(2) +
-            "   C " +
-            b[4].toFixed(2)
-          : index < total
-            ? "Unrevealed sessions"
-            : "Chart space";
+
   }
   function holdScale() {
     heldScale = { min: view.min - yShift, max: view.max - yShift };

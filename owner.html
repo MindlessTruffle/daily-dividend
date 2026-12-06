@@ -54,7 +54,7 @@
           <option value="endless">Endless pool</option>
           <option value="news">Monthly news</option>
         </select></label
-      ><label id="dateRow">UTC play date<input type="date" id="day" /></label
+      ><label id="dateRow">Eastern play date<input type="date" id="day" /></label
       ><label id="caseRow">Historical case<select id="id"></select></label>
       <div id="pool"></div>
       <div id="newsBox">
@@ -69,13 +69,14 @@
     <a href="/">Play locally</a>
   </main>
   <script type="module">
+    import { easternDate } from "./calendar.js";
     const $ = (s) => document.querySelector(s),
       [cases, cfg] = await Promise.all(
         ["archive", "schedule"].map((s) =>
           fetch(s + ".json").then((r) => r.json()),
         ),
       );
-    $("#day").value = new Date().toISOString().slice(0, 10);
+    $("#day").value = easternDate();
     for (const c of cases)
       $("#id").add(new Option(c.company + " · " + c.year, c.id));
     for (let i = 0; i < 12; i++)
@@ -133,7 +134,7 @@
           idx = +$("#month").value,
           m = cases.find((c) => c.id === id).months[idx];
         $("#cutoff").textContent =
-          "Only include facts known by the " + m.bars[m.cutoff][0] + " close.";
+          "Only include facts known by the " + new Date(m.bars[m.cutoff][0]+"T12:00Z").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric",timeZone:"UTC"}) + " close.";
         for (const n of cfg.overrides[id]?.[idx] || m.news) add(n);
       }
     }

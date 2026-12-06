@@ -1,0 +1,202 @@
+.ds-root[data-phase="intro"] {--night-position:50% 62%;background:#0c1026 url("assets/dividend/exchange-night-neutral.webp") var(--night-position)/cover no-repeat}
+.home-windows {display:none}
+[data-phase="intro"] .home-windows {display:block;position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,#10112412 0 1px,transparent 1px 4px),linear-gradient(180deg,#10192c22,transparent 48%,#161b335c)}
+.home-windows {container-type:size;overflow:hidden}
+.home-windows > svg {position:absolute;width:max(100cqw,calc(100cqh * 1672 / 941));height:auto;left:var(--sky-x,50%);top:62%;transform:translate(calc(-1 * var(--sky-x,50%)),-62%)}
+.office-flare {overflow:hidden;opacity:0;animation:office-afterglow var(--cycle) linear var(--offset) infinite}
+@keyframes office-afterglow {
+  0%,22%,100% {opacity:0}
+  1.3% {opacity:1}
+  4% {opacity:.8}
+  8% {opacity:.45}
+  14% {opacity:.14}
+  18% {opacity:.04}
+}
+@media(max-width:540px){.home-windows{--sky-x:74%}}
+@media(prefers-reduced-motion:reduce){.office-flare{animation:none;opacity:0}}
+.ds-root[data-phase="intro"] .ds-subline {font:clamp(32px,5vw,72px)/1.05 VT323,monospace;letter-spacing:.025em;margin:4px auto;border:0;background:transparent!important;color:#fff2ce!important;text-shadow:0 3px 12px #070a1d}
+.ds-root[data-phase="intro"] .ds-subline .brand-mark {width:.82em;height:.82em}
+.ds-root[data-phase="intro"] .ds-tagline {font:clamp(16px,2vw,22px) VT323;letter-spacing:.19em;margin-top:clamp(8px,2vh,20px)}
+.ds-root .ds-intro-meta {justify-content:center}
+.opening-floor {position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at center,#253538ee,#101922fa 78%),url("assets/dividend/exchange-night.webp") center/cover;color:#f9f3df}
+.opening-center {text-align:center;max-width:95%;padding:55px 8px 42px}
+.opening-center[hidden],.desk-skip[hidden] {display:none}
+.opening-stamp {display:flex;justify-content:center;align-items:center;gap:clamp(12px,2vw,24px)}
+.opening-stamp svg {width:clamp(46px,9vw,100px);height:auto;filter:drop-shadow(0 3px 8px #080e16)}
+.opening-stamp mask path {fill:none;stroke:white;stroke-width:13;stroke-dasharray:1;stroke-dashoffset:1}
+.printed .opening-stamp path {animation:ink-logo 1.1s ease-in-out forwards}
+@keyframes ink-logo {to{stroke-dashoffset:0}}
+.opening-stamp small {display:block;text-align:left;font:clamp(20px,3vw,34px)/1 VT323;color:#b7cfc8}
+.year-wheels {display:flex;font:clamp(52px,10vw,110px)/1 "Dividend Block",monospace;letter-spacing:-.06em}
+.year-wheels span {overflow:hidden;height:1em}
+.year-wheels b,.year-wheels em {display:block;height:1em;font:inherit}
+.printed .year-wheels b {animation:wheel-stop .65s calc(var(--digit)*.1s) cubic-bezier(.22,.76,.25,1) forwards}
+@keyframes wheel-stop {to{transform:translateY(-200%)}}
+.press-columns {columns:2;column-gap:26px;column-rule:1px solid #ab9a76;margin-top:14px}
+.press-story {break-inside:avoid;border-top:2px solid #3f392e;padding:10px 0 13px;font:16px/1.48 Georgia,serif}
+.broadsheet .press-story h3 {text-transform:none;font:bold clamp(20px,2.25vw,30px)/1.09 Georgia,serif;color:#26231d;letter-spacing:-.025em;margin:6px 0}
+.press-story figure {margin:8px 0}.ds-root .press-story figure img,.press-story figure img {display:block;width:100%;max-height:250px;object-fit:contain;background:#262824;image-rendering:auto}
+.press-story figcaption,.press-kicker,.press-folio {font:15px/1.05 VT323;color:#5e5544}
+.press-folio {display:flex;justify-content:space-between;gap:8px;border-top:1px solid #998965;padding-top:6px}
+.press-story details summary {font:18px VT323;color:#3e503a;cursor:pointer;padding:6px 0}
+.press-story details p {white-space:pre-line;margin:6px 0 12px}.press-story a {color:#304a40;text-decoration:underline}
+.opening-paper {overflow:auto;max-height:68dvh;padding:8px;background:#283332}
+#panel:has(.opening-paper){width:min(780px,95vw);max-width:95vw}
+.closing-reminder {display:flex;align-items:center;justify-content:center;gap:12px;font:clamp(18px,2.6vw,27px)/1 VT323;color:#fae6b1;margin:6px auto}
+.closing-reminder img {width:38px;height:38px}.closing-reminder small {display:block;font:16px VT323;color:#c3cec6}
+.closing-reminder strong {font:clamp(20px,3vw,32px) VT323;font-variant-numeric:tabular-nums}
+.closing-confetti {position:absolute;z-index:22;inset:0;pointer-events:none;overflow:hidden}
+.closing-confetti i {position:absolute;top:-20px;width:7px;height:13px;animation:closing-fall 2.55s ease-in both}
+@keyframes closing-fall {to{transform:translate(var(--drift),105dvh) rotate(var(--spin));opacity:.25}}
+@media(max-width:540px){.press-columns {columns:1}}
+@media(max-height:500px){.closing-reminder {margin:1px auto}.closing-reminder img {height:24px;width:24px}}
+
+.daily-theme {position:absolute;z-index:8;left:0;right:0;top:42%;transform:translateY(-50%);text-align:center;pointer-events:none}
+.ds-root[data-phase="intro"] .daily-theme .ds-subline {font-size:clamp(44px,6.5vw,86px)}
+.ds-root[data-phase="intro"] .daily-theme .ds-tagline {margin:0}
+.press-story blockquote {margin:10px 0;padding-left:12px;border-left:2px solid #978969;font-style:italic}
+.press-story cite {font:15px VT323;white-space:nowrap}
+.ds-root[data-phase="opening"] #menu {left:10px;right:auto;top:8px}
+.ds-root[data-phase="opening"] .ds-mute {right:10px;top:8px}
+@media(max-width:540px){.ds-root[data-phase="intro"]{--night-position:74% 62%}}
+@media(max-height:500px){.daily-theme {top:45%}.ds-root[data-phase="intro"] .daily-theme .ds-subline {font-size:36px}}
+.edition-picker {display:flex;gap:8px;align-items:center;justify-content:center;font:19px VT323;margin:0 auto 6px}
+.edition-picker select {font:inherit;color:#f0e7ce;background:#273639;border:1px solid #678080;padding:3px 6px}
+@media(max-height:500px) and (min-aspect-ratio:4/3){.daily-theme {top:32%;z-index:13}.ds-root[data-phase="intro"] .daily-theme .ds-subline {margin-top:0}}
+/* Keep the indicator in its own strip above the chart surface. */
+.trading-floor {--rail-y:var(--floor-top);--plot-start:calc(var(--floor-top) + 65px)}
+.trading-floor .chart-plot {top:var(--plot-start)}
+.trading-floor .year-route {
+  display:block;position:absolute;top:var(--rail-y);left:50%;transform:translateX(-50%);
+  width:min(32vw,340px);margin:0;padding:0;pointer-events:none;
+}
+.season-pane[data-season=winter]{--shade:#3d5873;--shine:#a0cfe5}
+.season-pane[data-season=spring]{--shade:#395e53;--shine:#a0d5ad}
+.season-pane[data-season=summer]{--shade:#72643b;--shine:#ecd07d}
+.season-pane[data-season=autumn]{--shade:#76514d;--shine:#f0a88d}
+@media(max-width:940px){
+ .trading-floor {--rail-y:calc(var(--floor-top) + 67px);--plot-start:calc(var(--rail-y) + 49px)}
+ .trading-floor .year-route {width:min(70vw,340px)}
+ .trading-floor .news-room {top:var(--plot-start)}
+}
+@media(max-height:460px) and (min-width:590px){
+ .trading-floor {--rail-y:var(--floor-top);--plot-start:calc(var(--floor-top) + 59px)}
+ .trading-floor .year-route {width:clamp(110px,23vw,230px);left:45%}
+}
+.opening-floor {z-index:14;background:linear-gradient(#0b1122dc,#101924bf,#080e1de8),url("assets/dividend/exchange-night.webp") center/cover}
+.opening-floor::before,.opening-floor::after {content:"";position:absolute;left:0;right:0;height:8%;background:#0b101a;pointer-events:none}
+.opening-floor::before {top:0}.opening-floor::after {bottom:0}
+.opening-center {padding:0;animation:opening-credit 2.15s both}
+@keyframes opening-credit {0%{opacity:0;transform:scale(.96)}18%,82%{opacity:1}100%{opacity:0;transform:scale(1.025)}}
+.printed .opening-stamp path {animation:ink-logo .85s .12s ease-in-out both}
+.printed .year-wheels b {animation:wheel-stop 1.45s calc(.45s + var(--digit)*.22s) cubic-bezier(.22,.76,.25,1) both}
+.ds-root[data-phase="opening"] :is(#menu,.ds-mute){visibility:hidden}
+.practice-popup {
+ box-sizing:border-box;width:min(480px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 22px);
+ padding:clamp(12px,3vw,22px);margin:auto;border:2px solid #839b9d;background:#1b282f;color:#f5efd9;
+ box-shadow:4px 4px #0a1117,inset 0 2px #aec7c325;overflow-y:auto;text-align:center;font:22px VT323,monospace;
+}
+.practice-popup::backdrop {background:#08121bc9}
+.practice-popup small {color:#a7cbbd;letter-spacing:.13em;text-transform:uppercase;font-size:16px}
+.practice-popup h2 {font:clamp(29px,5vw,46px)/1 VT323;margin:5px 0 9px}
+.practice-popup .chart-lab {display:flex;flex-direction:column;border:0;background:none}
+.practice-popup .chart-tools {display:block;order:2;background:transparent;border:0;padding:5px 0}
+.practice-popup .chart-tools > :not(.ranges){display:none}
+.practice-popup .ranges {display:flex;justify-content:center;gap:6px}
+.practice-popup .ranges button,.practice-popup button {font:20px VT323;color:#e6eee3;background:#35474b;border:1px solid #84918a;min-height:38px;padding:4px 15px;cursor:pointer}
+.practice-popup .ranges button:enabled {background:#b2e8c9;color:#172b25}
+.practice-popup .chart-plot {position:relative;inset:auto;height:clamp(86px,23dvh,182px);width:100%;background:#132028}
+.practice-popup .chart-plot::before,.practice-popup .chart-plot::after {display:none}
+.practice-popup .tape {position:absolute;inset:0;width:100%;height:100%}
+.practice-popup .practice-hint {margin:5px auto 9px;font:20px/1.1 VT323;color:#d0d5c8}
+.practice-choices,.practice-finish {display:flex;justify-content:center;gap:6px}
+.practice-popup [hidden] {display:none!important}
+.practice-popup [data-practice=up],.practice-popup .enter-chart {background:#a6dbac;color:#12281c}
+.practice-popup [data-practice=down] {background:#edaaa0;color:#371f24}
+.practice-popup .sample-paper img {width:20px;height:20px;vertical-align:middle}
+.sample-edition {margin-top:12px;text-align:left}.sample-edition .press-columns {columns:1}
+@media(prefers-reduced-motion:reduce){.opening-center,.printed .opening-stamp path,.printed .year-wheels b {animation:none}.printed .opening-stamp path{stroke-dashoffset:0}.printed .year-wheels b{transform:translateY(-200%)}.season-pane b{transition:none}}
+
+@media(max-width:540px){.trading-floor {--rail-y:calc(var(--floor-top) + 83px)}}
+/* The chart keeps its drawing inset while the street spans the entire viewport. */
+.trading-floor .chart-plot {top:0}
+.trading-floor .year-route {background:transparent}
+
+.opening-floor::before,.opening-floor::after {display:none}
+.opening-stamp {display:grid;gap:12px;justify-items:center;--stamp-size:clamp(48px,9vw,96px)}
+.opening-stamp small {text-align:center}
+.stamp-line {display:flex;align-items:center;gap:clamp(12px,2vw,22px)}
+.opening-stamp .stamp-logo {width:var(--stamp-size);height:var(--stamp-size);filter:none}
+.stamp-logo image,.stamp-year {image-rendering:pixelated}
+.stamp-year {display:block;position:static;width:auto;height:calc(var(--stamp-size)*.82);aspect-ratio:23/7}
+.press-columns {columns:unset;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 22px}
+.press-story {border-top:1px solid #81745a}
+.lead-story {grid-column:1/-1;border:0}.broadsheet .lead-story h3 {font-size:clamp(27px,4vw,42px)}
+.press-story footer,.picture-wire figcaption {font:15px/1.2 VT323;color:#695f50}
+.picture-wire {border-top:3px double #6a604e;margin-top:5px;padding-top:8px}
+.picture-wire summary {font:18px VT323;cursor:pointer}
+.picture-wire figure {margin:8px 0}.picture-wire img {display:block;width:auto;max-width:100%;max-height:210px;image-rendering:auto;margin:auto}
+.paper-dialog {width:min(720px,calc(100vw - 24px));max-width:none;padding:0;border:2px solid #665a42;background:#efe5ca;max-height:90dvh;color:#312e2a}
+.paper-dialog[open] {display:flex;flex-direction:column}
+.paper-dialog::backdrop {background:#0a111bdf}
+.paper-page {overflow:auto;min-height:0}.paper-page .broadsheet {box-shadow:none}
+.paper-dialog>footer {display:flex;justify-content:flex-end;gap:8px;border-top:3px double #796f59;padding:8px 12px;background:#e8dcc0}
+.paper-dialog>footer button {min-height:38px;padding:4px 18px;font:21px VT323;cursor:pointer;background:#ddd0af;color:#342d21;border:1px solid #80704d}
+.paper-dialog>footer .paper-play {background:#27423b;color:#f7f1db}
+@media(max-width:600px){.press-columns{grid-template-columns:1fr}.season-pane svg{width:12px;height:12px}}
+dialog .broadsheet > header {display:block;background:none;color:#302b23;padding:7px 0;border-block:4px double #635844}
+dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
+.broadsheet .press-credit {font:15px/1.2 VT323;color:#625a4a;margin-top:7px}
+.paper-dialog .press-columns {margin-top:7px}.paper-dialog .lead-story {padding-top:5px}
+/* Four enamel season plaques, each holding three recessed lights. */
+.trading-floor .year-route {width:min(37vw,390px);isolation:isolate}
+.rail-ends {display:flex;justify-content:space-between;align-items:end;height:23px;padding:0 1.3%;margin:0 0 2px}
+.rail-pointer {width:16px;display:grid;justify-items:center;justify-content:center;gap:2px;color:white;background:none;font:12px/9px VT323,monospace;letter-spacing:.035em;text-transform:uppercase;text-shadow:1px 1px #09111a}
+.rail-pointer svg {width:9px;height:9px;overflow:visible}
+.rail-track {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;filter:drop-shadow(0 2px 0 #080f18)}
+.season-pane {position:relative;display:grid;align-items:end;height:23px;box-sizing:border-box;padding:5px 5px 4px;background:linear-gradient(var(--shade) 0 3px,#243139 3px 65%,#1a252c 65%);border-bottom:2px solid var(--shade);clip-path:polygon(4px 0,calc(100% - 4px) 0,calc(100% - 4px) 2px,100% 2px,100% calc(100% - 3px),calc(100% - 3px) calc(100% - 3px),calc(100% - 3px) 100%,3px 100%,3px calc(100% - 3px),0 calc(100% - 3px),0 2px,4px 2px)}
+.rail-cells {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;height:100%}
+.season-pane .rail-slot {display:block;height:100%;background:color-mix(in srgb,var(--shade) 42%,#101820);box-shadow:inset 0 2px #0b141a,inset 0 -2px var(--shade)}
+.season-pane .rail-slot.filled {background:var(--shine);box-shadow:inset 0 2px #fffa,inset 0 -3px var(--shade)}
+.year-route.rail-pop .rail-track {animation:rail-lift .5s ease-out}
+.rail-slot.new-slot {animation:slot-strike .55s steps(3,end)}
+@keyframes rail-lift {0%{transform:translateY(0) scale(1)}25%{transform:translateY(-3px) scale(1.055)}65%{transform:translateY(1px) scale(.99)}100%{transform:none}}
+@keyframes slot-strike {0%,26%{background:#fff9d7}55%{background:var(--shine)}75%{background:#fff4c4}}
+.ds-root[data-phase="intro"] .ds-intro {padding-bottom:calc(clamp(23px,5vh,54px) + env(safe-area-inset-bottom))}
+.ds-root[data-phase="intro"] .ds-begin-btn .action-sprite {filter:brightness(0) invert(1) drop-shadow(1px 1px 0 #254740);image-rendering:pixelated}
+@media(max-width:940px){.trading-floor .year-route {width:min(74vw,350px)}}
+@media(max-height:500px){.ds-root[data-phase="intro"] .ds-intro {padding-bottom:calc(15px + env(safe-area-inset-bottom))}}
+@media(max-height:460px) and (min-width:590px){.trading-floor .year-route{width:clamp(136px,25vw,235px)}.rail-track{gap:3px}.season-pane{padding-inline:3px}.rail-cells{gap:2px}}
+@media(prefers-reduced-motion:reduce){.year-route.rail-pop .rail-track,.rail-slot.new-slot {animation:none}.year-route.rail-pop .new-slot {outline:1px solid #fff8d5;outline-offset:-1px}}
+.season-pane {height:34px;padding:0 4px 3px;grid-template-rows:17px 10px;align-content:space-between;background:#19232d;border-bottom-color:var(--shade)}
+.season-pane::before {content:"";margin:0 -2px;height:17px;background:var(--rail-scene) center 47%/100% 100%;box-shadow:inset 0 -2px #17212a77;image-rendering:pixelated}
+.season-pane[data-season=winter]{--rail-scene:url("assets/dividend/rail-winter.png")}
+.season-pane[data-season=spring]{--rail-scene:url("assets/dividend/rail-spring.png")}
+.season-pane[data-season=summer]{--rail-scene:url("assets/dividend/rail-summer.png")}
+.season-pane[data-season=autumn]{--rail-scene:url("assets/dividend/rail-autumn.png")}
+.trading-floor .news-room {top:max(var(--plot-start),calc(var(--rail-y) + 63px))}
+@media(max-height:460px){.season-pane{height:28px;grid-template-rows:13px 8px}.season-pane::before{height:13px}}
+/* Endpoints occupy the outside gutters. The live pointer shares its slot's center. */
+.trading-floor .year-route {--scene-height:26px;--gutter:22px;width:min(44vw,480px);padding-top:31px;box-sizing:border-box}
+.rail-ends {position:absolute;inset:auto 0 calc(var(--scene-height) + 6px);height:18px;padding:0;margin:0;pointer-events:none}
+.rail-pointer {width:var(--gutter);font-size:13px}
+.rail-track {margin-inline:var(--gutter);gap:5px}
+.season-pane {height:calc(var(--scene-height) + 17px);grid-template-rows:var(--scene-height) 10px;clip-path:none;padding:0 3px 3px;border-inline:1px solid #34434c}
+.season-pane::before {height:var(--scene-height);margin:0 -2px;background-size:cover;background-position:28% center}
+.season-pane[data-season=summer]::before {background-position:center}
+.season-pane .rail-slot {position:relative}
+.rail-here {position:absolute;z-index:2;left:50%;bottom:calc(100% + var(--scene-height) + 5px);transform:translateX(-50%);min-width:36px;text-align:center;white-space:nowrap;color:#fff1c9;font:15px/10px VT323,monospace;text-shadow:1px 1px #09111a}
+.rail-here svg {display:block;margin:2px auto 0;width:9px;height:9px}
+.trading-floor .news-room {top:max(var(--plot-start),calc(var(--rail-y) + var(--paper-gap,83px)))}
+@media(max-width:940px){.trading-floor .year-route {width:min(94vw,440px)}}
+@media(max-height:460px) and (min-width:590px){.trading-floor .year-route {width:clamp(165px,32vw,275px);--scene-height:17px;--gutter:18px}.rail-cells{gap:1px}.rail-track{gap:3px}.rail-here{font:13px/9px VT323}.trading-floor{--paper-gap:75px}}
+.rail-pointer:first-child svg {transform:translateX(6px) rotate(-45deg)}
+.rail-pointer:last-child svg {transform:translateX(-6px) rotate(45deg)}
+
+.rail-month {margin-top:4px;text-align:center;font:16px/14px VT323,monospace;color:#e6e5d8;text-shadow:1px 1px #080e16}
+.rail-ends {bottom:calc(var(--scene-height) + 24px)}
+.season-pane::before {background-position:40% 53%}
+.season-pane[data-season=spring]::before {background-position:25% 44%}
+.season-pane[data-season=summer]::before {background-position:50% 39%}
+.season-pane[data-season=autumn]::before {background-position:35% 47%}
+.trading-floor .news-room {top:max(var(--plot-start),calc(var(--rail-y) + var(--paper-gap,83px) + 18px))}

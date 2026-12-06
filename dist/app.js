@@ -1,3 +1,4 @@
+import { easternDate as today, nextEasternMidnight, remainingClock } from "./calendar.js";
 import { enabled as reporting, event as metric, playVisit } from "./analytics.js";
 import { payoutBeats } from "./market-audio.js";
 let practicing = false,
@@ -5,25 +6,27 @@ let practicing = false,
   replayJanuary = false,
   closeGuide;
 import { createDescentEngine } from "./vendor/descent.js";
-import { newsTile, tutorial } from "./desk.js";
+import { gameSeasons, yearRoute, yearStamp, countYear, newspaper, celebrate } from "./edition.js";
+import { practicePopup } from "./desk.js";
 import { chartMarkup, createChart } from "./explorer.js";
 const MOVE_MS = 60000;
 const DELIVERY_MS = 4000;
 let deliveryTimer = 0,
-  deliveryDue = 0;
+  deliveryDue = 0,
+  openingPaperDue = 0;
 let explorer;
 const $ = (s, p = document) => p.querySelector(s);
 const ocean = $("#ocean"),
   root = $(".ds-root"),
   controls = $("#controls"),
   panel = $("#panel");
-const [archive, schedule, history] = await Promise.all(
-  ["archive", "schedule", "history"].map((n) =>
-    fetch("./" + n + ".json").then((r) => r.json()),
+const [archive, schedule, history, editions, pressLeads] = await Promise.all(
+  ["archive", "schedule", "history", "editions", "press-leads"].map((n) =>
+    fetch("./" + n + ".json" + new URL(import.meta.url).search).then((r) => r.json()),
   ),
 );
 const byId = new Map(archive.map((c) => [c.id, c]));
-const today = () => new Date().toISOString().slice(0, 10);
+
 const esc = (s) =>
   String(s).replace(
     /[&<>"']/g,
@@ -33,15 +36,15 @@ const esc = (s) =>
       ],
   );
 // Keep the company name as readable text, including inside highlighted headlines.
-const brandAliases = { amzn: "amazon", aapl: "apple", aws: "amazon" };
+const brandAliases = { amzn: "amazon", aapl: "apple", aws: "amazon", msft:"microsoft", nvda:"nvidia", nflx:"netflix", dis:"disney" };
 function brandText(value) {
   return esc(value).replace(
-    /\b(Amazon|Apple|AMZN|AAPL|AWS|Roku|Nokia|HTC|Yahoo)\b/gi,
+    /\b(Amazon|Apple|AMZN|AAPL|AWS|MSFT|NVDA|NFLX|DIS|Microsoft|Nvidia|Netflix|Disney|Roku|Nokia|HTC|Yahoo)\b/gi,
     (name) => {
-      const key = name.toLowerCase();
+      const key = brandAliases[name.toLowerCase()] || name.toLowerCase();
       return (
-        '<span class="brand-name"><img class="brand-mark" alt="" src="assets/dividend/logo-' +
-        (brandAliases[key] || key) +
+        '<span class="brand-name"><img class="brand-mark" alt="" src="assets/dividend/' +
+        (["apple","amazon","microsoft","nvidia","netflix","disney"].includes(key) ? "stamp-" : "logo-") + key +
         '.png">' +
         name +
         "</span>"
@@ -57,7 +60,8 @@ const monthName = (i) =>
 const miniDate = (d) =>
   new Date(d + "T12:00Z").toLocaleString("en-US", {
     day: "numeric",
-    month: "short",
+    month: "long",
+    year: "numeric",
     timeZone: "UTC",
   });
 const price = (n) => "$" + n.toFixed(n < 10 ? 3 : 2);
@@ -108,8 +112,9 @@ function dailyId(date) {
   );
 }
 function fresh(m, previous) {
+  const poolKey = schedule.endless.join(",");
   let queue =
-      previous?.queue?.filter((id) => schedule.endless.includes(id)) || [],
+      previous?.poolKey === poolKey ? previous.queue?.slice() || [] : [],
     id;
   if (m === "daily") id = dailyId(today());
   else {
@@ -133,6 +138,7 @@ function fresh(m, previous) {
     date: today(),
     id,
     queue,
+    poolKey,
     news,
     results: [],
     remaining: MOVE_MS,
@@ -186,7 +192,7 @@ function home() {
   replayJanuary = false;
   guidePending = false;
   practicing = false;
-  root.dataset.season = wallStreetSeason(new Date().getUTCMonth());
+  root.dataset.season = wallStreetSeason(Number(today().slice(5,7))-1);
   run = null;
   delete root.dataset.quarter;
   setPhase("intro");
@@ -194,9 +200,12 @@ function home() {
     prior = read(key("daily", date)),
     c = byId.get(prior?.id || dailyId(date));
   create(
-    "THE CLOSING CALL",
-    c.company.toUpperCase() + " / " + c.year + " · 12 calls · 1 min each",
+    "TODAY’S CHART",
+    c.company + " · " + c.year,
   );
+  const theme = document.createElement("section");
+  theme.className = "daily-theme";
+  theme.append($(".ds-tagline"), $(".ds-subline"));
   controls.innerHTML =
     '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><img class="endless-icon" src="assets/dividend/endless.png" alt="">Endless market</button><button class="ds-begin-btn" data-act="daily"><img class="action-sprite" src="assets/dividend/play.png" alt=""> ' +
     (prior?.results.length === 12
@@ -204,11 +213,9 @@ function home() {
       : prior
         ? "RESUME DAILY"
         : "PLAY DAILY") +
-    '</button></div><div class="ds-intro-meta"><span>' +
-    date +
-    " UTC · " +
-    brandText(c.symbol) +
-    '</span><button data-act="menu">Settings</button></div></div></section>';
+    '</button></div><div class="ds-intro-meta"><button data-act="menu">Settings</button></div></div></section>';
+  controls.prepend(theme);
+  hold = setTimeout(home,Math.max(1,nextEasternMidnight(date)-Date.now()));
 }
 const total = () => run.results.reduce((s, r) => s + r.points, 0);
 function streak() {
@@ -217,6 +224,7 @@ function streak() {
   return n;
 }
 function start(m, more = false) {
+  openingPaperDue = 0;
   mode = m;
   const prior = read(key(m));
   run = replayJanuary
@@ -247,11 +255,14 @@ function start(m, more = false) {
       metric("game_start", { mode, puzzle_day: run.date });
     }
   }
+  guidePending ||= !read("practiceCallCompleted");
   issue = byId.get(run.id);
+  save();
   create(issue.company.toUpperCase() + " · " + issue.year, "THE CLOSING CALL");
   engine.restore(run.results.length, "", run.results);
   ocean.dataset.streak = String(streak());
   if (run.results.length === 12) finish();
+  else if (guidePending || (!run.results.length && !run.briefed && !run.openingSeen)) openingDesk();
   else round();
 }
 function round(animateOpening = false) {
@@ -264,54 +275,30 @@ function round(animateOpening = false) {
     label = monthName(current) + " " + issue.year;
   const quarter = Math.floor(current / 3);
   root.dataset.quarter = String(quarter);
-  root.dataset.season = wallStreetSeason(current);
-  const route = Array.from(
-    { length: 12 },
-    (_, i) =>
-      '<i class="' +
-      (i < current
-        ? run.results[i].points
-          ? "up"
-          : "down"
-        : i === current
-          ? "here"
-          : "") +
-      '"></i>',
-  ).join("");
+  root.dataset.season = gameSeasons[quarter];
   engine.descendToRound(current, label, 350);
   controls.innerHTML =
     '<section class="trading-floor"><header class="month-head"><div><span class="eyebrow">' +
     brandText(issue.symbol) +
     " · " +
-    (current + 1) +
-    " / 12 · " +
     issue.year +
     "</span><h1>" +
     monthName(current) +
-    '</h1></div></header><div class="year-route" aria-label="Month ' +
-    (current + 1) +
-    ' of 12">' +
-    route +
-    '</div><nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Newspaper arrives after 4 seconds" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Paper · 4s</span></button></nav><span class="delivery-status sr-only" role="status"></span>' +
+    '</h1></div></header>' + yearRoute(run.results.length) +
+    '<nav class="floor-tabs" aria-label="Trading floor"><button class="fold-paper" data-view="chart" hidden><img class="action-sprite point-back" src="assets/dividend/play.png" alt=""> Back to chart</button><button class="paper-delivery" data-view="news" aria-expanded="false" aria-controls="monthly-paper" title="Monthly newspaper delivery" disabled><img class="mailbox" src="assets/dividend/mail-empty.png" alt=""><span>Paper</span></button></nav><span class="delivery-status sr-only" role="status"></span>' +
     chartMarkup +
-    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden><div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; MONTHLY EDITION</small><h2>The Dividend Dispatch</h2></header>' +
-    run.news
-      .slice(0, current + 1)
-      .map(
-        (items, i) =>
-          "<section><h3>" +
-          monthName(i) +
-          " " +
-          issue.year +
-          "</h3>" +
-          items.map((n) => newsTile(n, miniDate, brandText)).join("") +
-          "</section>",
-      )
-      .reverse()
-      .join("") +
-    '</div></section><div class="command"><div class="decision"><span class="question">Close above or below ' +
+    '<section id="monthly-paper" class="news-room" aria-label="Monthly newspaper" tabindex="0" hidden>' + paperFor(current) + '</section><div class="command"><div class="decision"><span class="question">Close above or below ' +
     price(cut[4]) +
     '?</span><div class="call-controls"><button data-act="down" disabled><img class="action-sprite point-down" src="assets/dividend/play.png" alt=""> DOWN</button><button data-act="up" disabled><img class="action-sprite point-up" src="assets/dividend/play.png" alt=""> UP</button></div></div><div class="timebox" aria-label="Time remaining"><span class="ds-time-digits">1:00</span></div><div class="ds-fuse"><div class="ds-fuse-fill"></div></div></div></section>';
+  if (current > 0) {
+    const room = $(".news-room");
+    room.insertAdjacentHTML("afterbegin", `<label class="edition-picker">Edition <select>${issue.months.slice(0,current+1).map((_,i)=>`<option value="${i}" ${i===current?"selected":""}>${monthName(i)} ${issue.year}</option>`).join("")}</select></label>`);
+    room.querySelector("select").onchange = e => {
+      room.querySelector(".broadsheet").outerHTML = paperFor(Number(e.target.value));
+      room.scrollTop = 0;
+      engine.marketCue("paper");
+    };
+  }
   const date = new Date(cut[0] + "T12:00:00Z");
   date.setUTCFullYear(date.getUTCFullYear() - 1);
   const from = date.toISOString().slice(0, 10);
@@ -333,12 +320,17 @@ function round(animateOpening = false) {
     cancelAnimationFrame(animation);
     clearTimeout(hold);
     explorer.ready(camera);
-    if (run.deliveryDuration !== DELIVERY_MS && run.paperWait != null) {
+    const delay = current === 0 ? 2000 : DELIVERY_MS;
+    if (run.deliveryDuration !== delay && run.paperWait != null) {
       const elapsed = (run.deliveryDuration ?? 10000) - run.paperWait;
-      run.paperWait = Math.max(0, DELIVERY_MS - Math.max(0, elapsed));
+      run.paperWait = Math.max(0, delay - Math.max(0, elapsed));
     }
-    run.deliveryDuration = DELIVERY_MS;
-    run.paperWait ??= Math.max(0, DELIVERY_MS - (MOVE_MS - remaining));
+    run.deliveryDuration = delay;
+    if (current === 0 && openingPaperDue) {
+      run.paperWait = Math.max(0,openingPaperDue-performance.now());
+      openingPaperDue = 0;
+    }
+    run.paperWait ??= Math.max(0, delay - (MOVE_MS - remaining));
     if (!run.paperWait) deliverPaper(false);
     else schedulePaper();
     setPhase("answering");
@@ -346,34 +338,6 @@ function round(animateOpening = false) {
     document
       .querySelectorAll(".call-controls button")
       .forEach((b) => (b.disabled = false));
-    if (guidePending && current === 0) {
-      guidePending = false;
-      practicing = true;
-      const guideStep = name => {
-        if (!reporting || replayJanuary || !run.measured) return;
-        run.guideEvents ??= [];
-        if (run.guideEvents.includes(name)) return;
-        run.guideEvents.push(name);
-        metric("tutorial_" + name, {mode, puzzle_day: run.date});
-        save();
-      };
-      closeGuide = tutorial(
-        root,
-        () => {
-          practicing = false;
-          clock();
-        },
-        () => {
-          guideStep("skip");
-          endGuide();
-          if (replayJanuary) home();
-          else clock();
-        },
-        name => engine.marketCue(name),
-        guideStep,
-      );
-      return;
-    }
     if (document.hidden && !panel.open) menu();
     else clock();
   }
@@ -517,8 +481,6 @@ function freeze() {
 }
 function call(choice) {
   if (phase !== "answering" || panel.open || practicing) return;
-  const guidedCall = !!closeGuide;
-  if (closeGuide) endGuide();
   if (clockId && performance.now() - anchor >= base) choice = null;
   clearFlow();
   const monthBars = issue.months[current];
@@ -533,7 +495,7 @@ function call(choice) {
   const hit = !!choice && (choice === direction || direction === "flat"),
     points = hit ? 100 : 0,
     pct = 100 * (end / start - 1);
-  $(".year-route .here").classList.add(hit ? "up" : "down");
+
   const result = {
     choice,
     direction,
@@ -550,9 +512,10 @@ function call(choice) {
         : "The bell got there first.",
   };
   run.results.push(result);
+  $(".year-route").outerHTML = yearRoute(run.results.length,true);
+  engine.marketCue("season-slot");
   if (reporting && !replayJanuary && run.measured) {
     const data = {mode, puzzle_day: run.date};
-    if (guidedCall) metric(choice ? "tutorial_complete" : "tutorial_timeout", data);
     metric("month_" + String(current + 1).padStart(2, "0"), {...data, call: choice ? "picked" : "timeout"});
     if (current === 11) metric("game_complete", data);
   }
@@ -564,6 +527,7 @@ function call(choice) {
   }
   run.remaining = MOVE_MS;
   run.paperWait = DELIVERY_MS;
+  run.deliveryDuration = DELIVERY_MS;
   run.career += hit ? 1 : 0;
   save();
   ocean.dataset.streak = String(streak());
@@ -636,7 +600,7 @@ function call(choice) {
     leaf.setAttribute("aria-hidden", "true");
     const nextLabel = current === 11 ? "Year closed" : monthName(current + 1);
     if (current < 11) leaf.classList.add("next-month");
-    leaf.dataset.season = wallStreetSeason(Math.min(current + 1, 11));
+    leaf.dataset.season = gameSeasons[Math.floor(Math.min(current + 1, 11)/3)];
     const letters = Array.from(
       nextLabel,
       (letter, i) =>
@@ -718,9 +682,9 @@ function next() {
     home();
     return;
   }
-  run.results.length === 12 ? finish() : round(true);
+  run.results.length === 12 ? finish(true) : round(true);
 }
-function finish() {
+function finish(justCompleted = false) {
   explorer?.destroy();
   clearFlow();
   setPhase("done");
@@ -757,7 +721,7 @@ function finish() {
     '<section class="ds-done closing-sheet"><div class="report"><header><span class="edition">CLOSING REPORT</span><span>' +
     esc(
       mode === "daily"
-        ? run.date
+        ? miniDate(run.date)
         : "Board " + run.board + " · " + run.career + " career hits",
     ) +
     '</span></header><h1 tabindex="-1">' +
@@ -775,6 +739,29 @@ function finish() {
     '</div><div class="report-actions"><button data-act="share">Copy result</button><button data-act="more">' +
     (mode === "daily" ? "Play endless" : "Next year") +
     '</button><button data-act="home">Home</button></div></div></section>';
+  if (mode === "daily") {
+    const reminder = document.createElement("div");
+    reminder.className = "closing-reminder";
+    reminder.innerHTML = '<img alt="" src="assets/dividend/ticker-pal.png"><span>Same desk tomorrow?<small>Midnight Eastern</small></span><strong role="timer"></strong>';
+    $(".report-actions").before(reminder);
+    const nextDay = nextEasternMidnight(run.date);
+    const countdown = () => {
+      const now = Date.now();
+      if (now >= nextDay) {
+        reminder.innerHTML = '<button data-act="home">Today’s chart is ready →</button>';
+        clearInterval(clockId);
+        clockId = 0;
+        return;
+      }
+      reminder.lastElementChild.textContent = remainingClock(nextDay-now);
+    };
+    clockId = setInterval(countdown,1000);
+    countdown();
+  }
+  if (wins > 0) {
+    $(".report .edition").textContent = wins === 12 ? "PERFECT YEAR" : mode === "daily" ? "DAILY COMPLETE" : "YEAR COMPLETE";
+    if (justCompleted) celebrate(controls);
+  }
   $(".report h1").focus({ preventScroll: true });
   $(".month-grid").onclick = (e) => {
     const button = e.target.closest("[data-month]");
@@ -807,23 +794,8 @@ function finish() {
       (r.pct >= 0 ? "+" : "") +
       r.pct.toFixed(2) +
       "%)</p>" +
-      run.news[i]
-        .map(
-          (n) =>
-            '<p><a target="_blank" rel="noopener" href="' +
-            esc(n.url) +
-            '">' +
-            brandText(n.title) +
-            "</a> · " +
-            brandText(n.source) +
-            "</p>",
-        )
-        .join("") +
-      '<a target="_blank" rel="noopener" href="https://finance.yahoo.com/quote/' +
-      issue.symbol +
-      '/history/">Historical prices · ' +
-      brandText("Yahoo Finance") +
-      '</a></div><footer><button data-act="close">Back to report</button></footer>';
+      paperFor(i) +
+      '</div><footer><button data-act="close">Back to report</button></footer>';
     panel.showModal();
   };
 }
@@ -879,17 +851,63 @@ document.addEventListener("keydown", (e) => {
     call(dir);
   }
 });
-function endGuide() {
-  closeGuide?.();
-  closeGuide = undefined;
-  practicing = false;
-  write("firstDailyTutorial", true);
+function paperFor(i) {
+  const month = issue.months[i].bars[0][0].slice(0,7);
+  return newspaper(issue,i,run.news[i],editions[month],miniDate,esc,pressLeads);
+}
+
+function openingDesk() {
+  clearFlow();
+  setPhase("opening");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  controls.innerHTML = `<section class="opening-floor printed"><div class="opening-center">${yearStamp(issue)}</div></section>`;
+  countYear($(".stamp-year"),issue.year,reduced,beat => engine.yearBeat(beat));
+  openingPaperDue = performance.now() + 2000;
+  function reportGuide(name) {
+    if (!reporting || replayJanuary || !run.measured) return;
+    run.guideEvents ??= [];
+    if (run.guideEvents.includes(name)) return;
+    run.guideEvents.push(name);
+    metric("tutorial_"+name,{mode,puzzle_day:run.date});
+    save();
+  }
+  function launch() {
+    closeGuide?.();
+    closeGuide = undefined;
+    practicing = guidePending = false;
+    if (replayJanuary) {
+      replayJanuary = false;
+      const prior = read(key("daily"));
+      return prior?.results.length === 12 ? start("endless",read(key("endless"))?.results.length === 12) : start("daily");
+    }
+    run.briefed = true;
+    if (!run.results.length) {
+      run.paperWait = Math.max(0,openingPaperDue-performance.now());
+      run.deliveryDuration = 2000;
+    }
+    save();
+    round();
+  }
+  hold = setTimeout(() => {
+    if (!guidePending) return launch();
+    practicing = true;
+    closeGuide = practicePopup({
+      host: controls, history: history[issue.id], reduced,
+      paper: () => paperFor(run.results.length),
+      cue: name => engine.marketCue(name),
+      tick: progress => engine.printTick(progress),
+      payout: () => engine.ringClose(true,1),
+      report: reportGuide,
+      complete: () => write("practiceCallCompleted",true),
+      onDone: launch,
+    });
+  }, reduced ? 400 : 2150);
 }
 function guidedDaily(manual) {
   const prior = read(key("daily"));
   replayJanuary = manual && !!prior?.results?.length;
   guidePending =
-    manual || (!read("firstDailyTutorial") && !prior?.results?.length);
+    manual || !read("practiceCallCompleted");
   start("daily");
 }
 document.addEventListener("click", e => {
@@ -948,7 +966,7 @@ document.addEventListener("click", async (e) => {
       " " +
       issue.year +
       " · " +
-      (mode === "daily" ? run.date : "After hours") +
+      (mode === "daily" ? miniDate(run.date) : "After hours") +
       "\n" +
       run.results
         .map((r) => (r.points ? "🟩" : r.choice ? "🟥" : "⬛"))
@@ -969,4 +987,13 @@ document.addEventListener("click", async (e) => {
     }
   }
 });
+// A pane picks a fresh color while dark, before its next afterglow.
+function chooseWindowColor(flare) {
+  flare.querySelector("use").setAttribute("href",Math.random()<.5 ? "#window-atlas" : "#window-atlas-alt");
+}
+document.querySelectorAll(".office-flare").forEach(chooseWindowColor);
+$(".home-windows").addEventListener("animationiteration", e => {
+  if (e.animationName === "office-afterglow") chooseWindowColor(e.target);
+});
+
 home();

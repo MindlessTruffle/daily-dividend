@@ -2015,6 +2015,7 @@ export function createDescentEngine(e, n = {}) {
           })(e, r));
       },
       marketCue(name, season) { ea.event({ name, season }); },
+      yearBeat(beat) { ea.event({ name: "year-count", beat }); },
       replayBeat(beat) { ea.event({ name: "reel-tick", beat }); },
       printTick(progress) { ea.event({ name: "print", progress }); },
       ringClose(hit, streak) {

@@ -27,6 +27,21 @@ export function playMarketCue(mix, { name, direction, season, beat = 0, progress
     noise(0.044, 3800, 650, strength * 0.52);
   };
   switch (name) {
+    case "year-count": {
+      if (beat===8) {
+        strike(660,0,.115);
+        tone("sine",990,990,.16,.055,.042);
+      } else {
+        const pitch=transpose(196,[0,2,4,7,9,12,14,16][beat]);
+        noise(.017,2300,800,.045);
+        tone("triangle",pitch*1.025,pitch,.062,.085);
+      }
+      break;
+    }
+    case "season-slot":
+      tone("triangle",540,710,.048,.065);
+      tone("sine",880,878,.085,.055,.032);
+      break;
     case "call":
       impact(64, 0.37);
       // Two halves of the same mechanical latch, with a directional pitch bend.
