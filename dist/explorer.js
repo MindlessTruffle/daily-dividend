@@ -193,12 +193,15 @@ export function createChart(host, known, sealed, onSkip, sound) {
         g.fillText("SEALED", (boundary + sealedEdge) / 2, top + 14);
       }
     }
+    const blueOrange = host.closest(".ds-root")?.hasAttribute("data-chart-contrast");
+    const rise = blueOrange ? "#91deff" : "#93efb3";
+    const fall = blueOrange ? "#ffae60" : "#ff988e";
     for (let i = lo; i < hi; i++) {
       const b = bars[i],
         cx = x(i),
         body = Math.max(1, step * 0.6);
-      g.fillStyle = b[4] >= b[1] ? "#93efb3" : "#ff988e";
-      g.shadowColor = b[4] >= b[1] ? "#62e9a28a" : "#ff796982";
+      g.fillStyle = b[4] >= b[1] ? rise : fall;
+      g.shadowColor = g.fillStyle + "80";
       g.shadowBlur = 5;
       g.fillRect(
         Math.round(cx),
@@ -559,6 +562,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
       shown = bars.length;
       draw();
     },
+    redraw: draw,
     closingView() {
       return { date: bars.at(-1)[0], count, responsiveZoom: true, min: view.min, max: view.max };
     },

@@ -48,7 +48,7 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
     });
     if (step < ranges.length) {
       heading.textContent = ["Tap 1Y","Zoom to 3M","Zoom to 1M"][step];
-      hint.textContent = step === 0 ? "Choose 1Y to see a year of trading." : "Green closes above its open. Red closes below.";
+      hint.textContent = step === 0 ? "Choose 1Y to see a year of trading." : (host.closest(".ds-root").hasAttribute("data-chart-contrast") ? "Blue closes above its open. Orange closes below." : "Green closes above its open. Red closes below.");
       ranges[step].focus();
     } else {
       heading.textContent = "Up or down in two weeks?";

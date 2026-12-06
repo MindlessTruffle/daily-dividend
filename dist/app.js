@@ -94,6 +94,9 @@ const write = (k, v) => {
     localStorage.setItem(prefix + k, JSON.stringify(v));
   } catch {}
 };
+root.toggleAttribute("data-calm", read("calmerEffects") === true);
+root.toggleAttribute("data-chart-contrast", read("chartContrast") === true);
+const reducedMotionOn = () => root.hasAttribute("data-calm") || matchMedia("(prefers-reduced-motion: reduce)").matches;
 const key = (m, d = today()) => (m === "daily" ? "daily." + d : "endless");
 function save() {
   if (replayJanuary) return;
@@ -201,10 +204,15 @@ function home() {
     c = byId.get(prior?.id || dailyId(date));
   create(
     "TODAY’S CHART",
-    c.company + " · " + c.year,
+    prior ? c.company + " · " + c.year : "??? · ????",
   );
   const theme = document.createElement("section");
   theme.className = "daily-theme";
+  if (!prior) {
+    const title = $(".ds-subline");
+    title.setAttribute("aria-label","Mystery company, mystery year");
+    title.innerHTML = `<span class="mystery-chip" aria-hidden="true"><img alt="" src="assets/dividend/stamp-${c.company.toLowerCase()}.png"><b>?</b></span><span aria-hidden="true">??? · ????</span>`;
+  }
   theme.append($(".ds-tagline"), $(".ds-subline"));
   controls.innerHTML =
     '<section class="ds-intro"><div class="ds-intro-inner"><button class="learn" data-act="learn"><img class="ticker-guide" src="assets/dividend/ticker-pal.png" alt=""> How to play</button><div class="intro-actions"><button class="edit-promo" data-act="endless"><small>After hours</small><img class="endless-icon" src="assets/dividend/endless.png" alt="">Endless market</button><button class="ds-begin-btn" data-act="daily"><img class="action-sprite" src="assets/dividend/play.png" alt=""> ' +
@@ -212,7 +220,7 @@ function home() {
       ? "DAILY RECEIPT"
       : prior
         ? "RESUME DAILY"
-        : "PLAY DAILY") +
+        : "Play to Reveal") +
     '</button></div><div class="ds-intro-meta"><button data-act="menu">Settings</button></div></div></section>';
   controls.prepend(theme);
   hold = setTimeout(home,Math.max(1,nextEasternMidnight(date)-Date.now()));
@@ -387,7 +395,7 @@ function round(animateOpening = false, introducePaper = false) {
       ready();
       return;
     }
-    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+    const duration = reducedMotionOn()
         ? 300
         : 2400,
       entered = performance.now();
@@ -414,7 +422,7 @@ function round(animateOpening = false, introducePaper = false) {
     const target = paper.getBoundingClientRect();
     const stack = document.createElement("div");
     stack.className = "headline-stack";
-    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduced = reducedMotionOn();
     for (const story of [...floor.querySelectorAll(".press-story h3")].slice(0,2)) {
       const clipping = document.createElement("strong");
       clipping.textContent = story.textContent;
@@ -603,7 +611,7 @@ function call(choice) {
     direction.toUpperCase() +
     ".";
   const t0 = performance.now(),
-    duration = matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 1650;
+    duration = reducedMotionOn() ? 0 : 1650;
   const banner = $(".reveal-dock"),
     verdict = banner.innerHTML,
     finalLine = $(".question").textContent;
@@ -692,7 +700,7 @@ function showPayout(banner, result, chain) {
     badge.textContent = chain + " STREAK";
     payout.append(badge);
   }
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = reducedMotionOn();
   if (!reducedMotion) {
     const sparks = 6 + chain * 2;
     for (let i = 0; i < sparks; i++) {
@@ -812,7 +820,7 @@ function finish(justCompleted = false) {
   }
   if (wins > 0) {
     $(".report .edition").textContent = wins === 12 ? "PERFECT YEAR" : mode === "daily" ? "DAILY COMPLETE" : "YEAR COMPLETE";
-    if (justCompleted) celebrate(controls);
+    if (justCompleted && !reducedMotionOn()) celebrate(controls);
   }
   $(".report h1").focus({ preventScroll: true });
   $(".month-grid").onclick = (e) => {
@@ -857,9 +865,23 @@ function menu() {
   const homeScreen = phase === "intro";
   panel.innerHTML = `<section class="pause-sheet"><h2 id="panel-title">${homeScreen ? "Settings" : "Paused"}</h2>
     <button class="primary" data-act="close" autofocus>${homeScreen ? "Done" : "Resume"}</button>
+    <label class="pref-row"><span>Blue/orange candles</span><input type="checkbox" id="chart-contrast" ${root.hasAttribute("data-chart-contrast") ? "checked" : ""}></label>
+    <label class="pref-row"><span>Calmer effects</span><input type="checkbox" id="calmer-effects" ${root.hasAttribute("data-calm") ? "checked" : ""}></label>
     ${!homeScreen && mode === "endless" ? `<label><input type="checkbox" id="relaxed" ${read("relaxed") ? "checked" : ""}> No timer</label>` : '<button class="quiet untimed-lock" data-act="locked-time">No timer · Locked</button>'}
     ${homeScreen ? "" : '<button class="quiet" data-act="home">Back to home</button>'}</section>`;
   if (!panel.open) panel.showModal();
+  $("#chart-contrast").onchange = ({target}) => {
+    write("chartContrast", target.checked);
+    root.toggleAttribute("data-chart-contrast", target.checked);
+    if (phase === "answering" || phase === "news") explorer?.redraw();
+    engine.marketCue("switch");
+  };
+  $("#calmer-effects").onchange = ({target}) => {
+    write("calmerEffects", target.checked);
+    root.toggleAttribute("data-calm", target.checked);
+    root.dispatchEvent(new Event("motionchange"));
+    engine.marketCue("switch");
+  };
   $("#relaxed")?.addEventListener("change", (e) => {
     engine.marketCue("switch");
     write("relaxed", e.target.checked);
@@ -886,6 +908,11 @@ document.addEventListener("keydown", (e) => {
     e.defaultPrevented
   )
     return;
+  if (e.key === "Escape" && phase === "news" && !panel.open) {
+    e.preventDefault();
+    $(".fold-paper").click();
+    return;
+  }
   if (
     (e.key === "Escape" || e.code === "KeyP") &&
     ["answering", "news", "feedback", "preview"].includes(phase)
@@ -911,9 +938,38 @@ function paperFor(i) {
 function openingDesk() {
   clearFlow();
   setPhase("opening");
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  controls.innerHTML = `<section class="opening-floor printed"><div class="opening-center">${yearStamp(issue)}</div></section>`;
-  countYear($(".stamp-year"),issue.year,reduced,beat => engine.yearBeat(beat));
+  const reduced = reducedMotionOn();
+  controls.innerHTML = `<section class="opening-floor printed"><div class="opening-center">${yearStamp(issue)}<div class="ready-slot"><button class="opening-ready" hidden>I'm Ready!</button></div></div></section>`;
+  const readyButton = $(".opening-ready");
+  async function reveal() {
+    const logo = $(".stamp-logo"), name = $(".stamp-name"), year = $(".stamp-year");
+    const image = new Image();
+    image.src = logo.querySelector("image").getAttribute("href");
+    try { await image.decode(); } catch { /* Keep the game playable if artwork fails. */ }
+    if (!logo.isConnected) return;
+    const pen = logo.querySelector("path");
+    if (!reduced) {
+      await pen.animate([{strokeDashoffset:1},{strokeDashoffset:0}], {
+        duration:900, easing:"ease-in-out", fill:"forwards"
+      }).finished;
+    }
+    pen.style.strokeDashoffset = "0";
+    let length = reduced ? issue.company.length : 0;
+    function typeNext() {
+      if (!name.isConnected) return;
+      name.textContent = issue.company.slice(0,length);
+      if (length < issue.company.length) {
+        length++;
+        hold = setTimeout(typeNext,75);
+      } else {
+        countYear(year,issue.year,reduced,beat => engine.yearBeat(beat),() => {
+          readyButton.hidden = false;
+          readyButton.focus({preventScroll:true});
+        });
+      }
+    }
+    typeNext();
+  }
   openingPaperDue = performance.now() + 2000;
   function reportGuide(name) {
     if (!reporting || replayJanuary || !run.measured) return;
@@ -940,7 +996,9 @@ function openingDesk() {
     save();
     round(false,true);
   }
-  hold = setTimeout(() => {
+  readyButton.addEventListener("click", () => {
+    readyButton.disabled = true;
+    engine.marketCue("switch");
     if (!guidePending) return launch();
     practicing = true;
     closeGuide = practicePopup({
@@ -952,7 +1010,8 @@ function openingDesk() {
       complete: () => write("twoWeekPracticeCompleted",true),
       onDone: launch,
     });
-  }, reduced ? 2200 : 4300);
+  }, {once:true});
+  reveal();
 }
 function guidedDaily(manual) {
   const prior = read(key("daily"));

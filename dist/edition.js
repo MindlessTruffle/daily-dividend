@@ -21,7 +21,7 @@ export function yearStamp(issue) {
   const logo = issue.company.toLowerCase();
   return `<div class="opening-stamp" role="img" aria-label="Predict the monthly stock price of ${issue.company} in ${issue.year}">
     <small>Predict the monthly stock price of</small><div class="stamp-line"><svg class="stamp-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><mask id="pencil-reveal"><path pathLength="1" d="M-5 1 L69 5 L-5 13 L69 19 L-5 27 L69 33 L-5 41 L69 47 L-5 55 L69 61 L-5 68" /></mask></defs><image href="assets/dividend/stamp-${logo}.png" width="64" height="64" mask="url(#pencil-reveal)"/></svg>
-    <strong>${issue.company}</strong></div><small>in</small><div><canvas class="stamp-year" width="23" height="7" aria-hidden="true"></canvas></div></div>`;
+    <strong class="stamp-name-slot" data-company="${issue.company}"><span class="stamp-name"></span></strong></div><small>in</small><div><canvas class="stamp-year" width="23" height="7" aria-hidden="true"></canvas></div></div>`;
 }
 
 // Five-by-seven bitmap numerals keep the same baseline and pixel pitch throughout the count.
@@ -30,7 +30,7 @@ const numerals = [
   [30,1,1,14,1,1,30],[2,6,10,18,31,2,2],[31,16,16,30,1,1,30],
   [14,16,16,30,17,17,14],[31,1,2,4,8,8,8],[14,17,17,14,17,17,14],[14,17,17,15,1,1,14],
 ];
-export function countYear(canvas,year,reduced,onBeat) {
+export function countYear(canvas,year,reduced,onBeat,onSettled) {
   const ctx=canvas.getContext("2d"), start=performance.now();
   const digits = String(year).split("").map(Number);
   let lastBeat = -1;
@@ -59,6 +59,7 @@ export function countYear(canvas,year,reduced,onBeat) {
     if(beat !== lastBeat && !reduced) onBeat(beat);
     lastBeat = beat;
     if(time<4) requestAnimationFrame(draw);
+    else onSettled();
   }
   draw(start);
 }

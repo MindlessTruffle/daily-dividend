@@ -551,7 +551,8 @@ function createWorldRenderer(e, t = {}) {
   let r,
     l = window.matchMedia("(prefers-reduced-motion: reduce)"),
     i = false,
-    a = l.matches,
+    prefersCalm = () => l.matches || e.closest(".ds-root")?.hasAttribute("data-calm"),
+    a = prefersCalm(),
     n = 0,
     s = !0,
     o = !0,
@@ -569,8 +570,8 @@ function createWorldRenderer(e, t = {}) {
     },
     b = () => {
       let e = false;
-      (e !== i || l.matches !== a) &&
-        ((i = e), (a = l.matches), n++, (s = !0), (o = !0), v());
+      (e !== i || prefersCalm() !== a) &&
+        ((i = e), (a = prefersCalm()), n++, (s = !0), (o = !0), v());
     },
     k = () => {};
   function M(e) {
@@ -595,7 +596,7 @@ function createWorldRenderer(e, t = {}) {
     }
     d || (c = requestAnimationFrame(M));
   }
-  (l.addEventListener("change", b), v());
+  (l.addEventListener("change", b), g.addEventListener("motionchange", b), v());
   let x = () => {
     (null !== c && cancelAnimationFrame(c),
       (c = null),
@@ -635,6 +636,7 @@ function createWorldRenderer(e, t = {}) {
           null !== c && cancelAnimationFrame(c),
           k(),
           l.removeEventListener("change", b),
+          g.removeEventListener("motionchange", b),
           document.removeEventListener("visibilitychange", x),
           g.removeAttribute("data-low-power"),
           g.removeAttribute("data-reduced-motion"));

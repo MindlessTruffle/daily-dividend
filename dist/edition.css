@@ -212,3 +212,29 @@ dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
 .headline-stack {pointer-events:none;position:absolute;z-index:20;inset:19% 0 16%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .headline-stack strong {box-sizing:border-box;width:min(84vw,550px);padding:12px 18px;border-block:3px double #615749;background:#f2e8cf;color:#29251e;box-shadow:4px 5px #080e1880;font:bold clamp(17px,2.8vw,26px)/1.13 Georgia,serif}
 @media(prefers-reduced-motion:reduce){.opening-center{animation:none}}
+
+.daily-theme .mystery-chip {
+  position:relative;display:inline-grid;place-items:center;vertical-align:-.12em;
+  width:1em;height:1em;margin-right:.2em;line-height:1;
+}
+.daily-theme .mystery-chip img {grid-area:1/1;width:100%;height:100%;object-fit:contain;filter:brightness(0)}
+.daily-theme .mystery-chip b {grid-area:1/1;position:relative;font:.58em/1 VT323,monospace;color:white;text-shadow:1px 1px #000}
+.pause-sheet .pref-row {justify-content:space-between;min-height:40px;padding-inline:4px}
+#panel:has(.pause-sheet) {max-height:calc(100dvh - 16px);overflow-y:auto}
+[data-calm] .office-flare,[data-calm] .season-fx,[data-calm] .chart-plot::after {display:none}
+[data-calm] :is(.opening-center,.rail-track,.new-slot,.calendar-turn,.month-letters i,.just-delivered,.ds-begin-btn) {animation:none!important}
+[data-calm] .printed .opening-stamp path {animation:none;stroke-dashoffset:0}
+
+.ds-root[data-phase="intro"] .ds-begin-btn,.opening-ready {
+  border:4px solid #000!important;background:#9aeec2!important;color:#112c24!important;
+  box-shadow:inset 0 2px #dbffe6,inset 0 -4px #65b89a,0 3px #000!important;
+}
+.ds-root[data-phase="intro"] .ds-begin-btn {position:relative;top:-5px}
+.opening-ready {min-height:44px;padding:5px 22px 7px;font:28px/1 VT323,monospace;cursor:pointer}
+:is(.opening-ready,.ds-begin-btn):focus-visible {outline:3px solid white;outline-offset:3px}
+.ready-slot {min-height:48px;margin-top:clamp(12px,3vh,28px)}
+.opening-ready[hidden] {display:none}
+.opening-floor.printed .opening-stamp mask path {animation:none;stroke-dashoffset:1}
+.stamp-name-slot {display:grid;text-align:left}
+.stamp-name-slot::before,.stamp-name {grid-area:1/1}
+.stamp-name-slot::before {content:attr(data-company);visibility:hidden}
