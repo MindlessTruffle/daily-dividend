@@ -244,3 +244,16 @@ dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
 .stamp-name-slot {display:grid;text-align:left}
 .stamp-name-slot::before,.stamp-name {grid-area:1/1}
 .stamp-name-slot::before {content:attr(data-company);visibility:hidden}
+
+@media (prefers-reduced-motion:no-preference) {
+  .ds-root:not([data-calm]) .chart-lab[data-first-move] .tape {
+    animation:price-nudge 220ms ease-out;
+  }
+  .chart-lab[data-first-move="up"] {--price-nudge:-2px}
+  .chart-lab[data-first-move="down"] {--price-nudge:2px}
+  @keyframes price-nudge {
+    0%,100% {translate:0 0}
+    32% {translate:0 var(--price-nudge)}
+    70% {translate:0 calc(-.35 * var(--price-nudge))}
+  }
+}

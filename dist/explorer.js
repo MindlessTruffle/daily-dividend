@@ -59,6 +59,7 @@ export function createChart(host, known, sealed, onSkip, sound) {
     drag = null,
     pinch = null,
     view;
+  const root = host.closest(".ds-root");
   const ranges = [...host.querySelectorAll("[data-range]")];
   let lastRangeCount, revealStart, heldScale;
   function revealSessions() {
@@ -193,9 +194,43 @@ export function createChart(host, known, sealed, onSkip, sound) {
         g.fillText("SEALED", (boundary + sealedEdge) / 2, top + 14);
       }
     }
-    const blueOrange = host.closest(".ds-root")?.hasAttribute("data-chart-contrast");
+    const blueOrange = root?.hasAttribute("data-chart-contrast");
     const rise = blueOrange ? "#91deff" : "#93efb3";
     const fall = blueOrange ? "#ffae60" : "#ff988e";
+    if (shown > known.length && revealStart) {
+      const close = bars[shown-1][4];
+      const direction = Math.sign(close - known[cut][4]);
+      const ink = direction > 0 ? rise : direction < 0 ? fall : "#c0cec2";
+      if (direction) {
+        const edge = direction > 0 ? top : bottom;
+        const depth = Math.min(45,(bottom-top)*.18);
+        const glow = g.createLinearGradient(0,edge,0,edge+direction*depth);
+        glow.addColorStop(0,ink+"35");
+        glow.addColorStop(1,ink+"00");
+        g.fillStyle = glow;
+        g.fillRect(left,top,right-left,bottom-top);
+        if (!host.dataset.firstMove) host.dataset.firstMove = direction > 0 ? "up" : "down";
+      }
+      // Follow the newest close. Shape carries the direction even without color.
+      const px = Math.round(x(shown-1) + step/2 + 10);
+      const py = Math.round(clamp(y(close),top+8,bottom-8));
+      g.save();
+      g.translate(px,py);
+      g.scale(1,direction < 0 ? -1 : 1);
+      g.fillStyle = ink;
+      g.strokeStyle = "#152326";
+      g.lineWidth = 1.5;
+      g.beginPath();
+      if (direction) {
+        g.moveTo(0,-7); g.lineTo(6,0); g.lineTo(2,0); g.lineTo(2,6);
+        g.lineTo(-2,6); g.lineTo(-2,0); g.lineTo(-6,0); g.closePath();
+      } else {
+        g.rect(-4,-1.5,8,3);
+      }
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
     for (let i = lo; i < hi; i++) {
       const b = bars[i],
         cx = x(i),
