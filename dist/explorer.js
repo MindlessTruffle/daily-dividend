@@ -37,8 +37,8 @@ export const chartMarkup = `<section class="chart-lab">
       <button data-fit aria-pressed="true" title="Fit price range">Fit Y</button>
       <button data-reset aria-label="Latest candle" title="Return to latest candle">${toolIcon("latest")}</button>
     </div>
-  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay"><span>YEAR IN REVIEW</span><b></b><button type="button">Skip <img class="action-sprite" src="assets/dividend/play.png" alt=""></button></div></div></section>`;
-export function createChart(host, known, sealed, onSkip, sound) {
+  </div><div class="chart-plot"><canvas class="tape" tabindex="0" role="img" aria-label="Historical candlestick chart. Drag to pan, scroll to zoom, or use left and right arrow keys."></canvas><div class="chart-replay" hidden><span>YEAR IN REVIEW</span><b></b></div></div></section>`;
+export function createChart(host, known, sealed, sound) {
   const canvas = host.querySelector("canvas"),
     g = canvas.getContext("2d"),
     replay = host.querySelector(".chart-replay"),
@@ -62,10 +62,31 @@ export function createChart(host, known, sealed, onSkip, sound) {
   const root = host.closest(".ds-root");
   const ranges = [...host.querySelectorAll("[data-range]")];
   let lastRangeCount, revealStart, heldScale;
+  const printTimes = [];
+  const bloomMs = 320;
+  let fadeFrame = 0;
+  let landingGlow;
+  function lightScreenEdge(finalClose) {
+    if (landingGlow) return;
+    landingGlow = document.createElement("div");
+    landingGlow.className = "landing-glow";
+    landingGlow.dataset.move = finalClose > known[cut][4] ? "up" : finalClose < known[cut][4] ? "down" : "flat";
+    landingGlow.setAttribute("aria-hidden","true");
+    (host.closest("dialog") || root || document.body).append(landingGlow);
+    const calm = root?.hasAttribute("data-calm") || motionPreference.matches;
+    const pulse = landingGlow.animate([
+      {opacity:calm ? .12 : .62},
+      {opacity:calm ? .24 : .88, offset:calm ? .45 : .22},
+      {opacity:0}
+    ], {duration:calm ? 520 : 740,easing:"ease-in-out"});
+    pulse.onfinish = () => landingGlow.remove();
+  }
+  const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
   function revealSessions() {
     const width = canvas.clientWidth;
     const plotWidth = width - (width > 650 ? 98 : 55);
     // Widen the time window on desktops while leaving room for thicker candles.
+    if (width <= 650) return Math.min(total, Math.max(10,Math.floor(plotWidth / 8)));
     return Math.min(total, Math.round(58 * Math.sqrt(Math.max(280, plotWidth) / 335)));
   }
   const floor = host.closest(".trading-floor");
@@ -197,44 +218,32 @@ export function createChart(host, known, sealed, onSkip, sound) {
     const blueOrange = root?.hasAttribute("data-chart-contrast");
     const rise = blueOrange ? "#91deff" : "#93efb3";
     const fall = blueOrange ? "#ffae60" : "#ff988e";
-    if (shown > known.length && revealStart) {
-      const close = bars[shown-1][4];
-      const direction = Math.sign(close - known[cut][4]);
-      const ink = direction > 0 ? rise : direction < 0 ? fall : "#c0cec2";
-      if (direction) {
-        const edge = direction > 0 ? top : bottom;
-        const depth = Math.min(45,(bottom-top)*.18);
-        const glow = g.createLinearGradient(0,edge,0,edge+direction*depth);
-        glow.addColorStop(0,ink+"35");
-        glow.addColorStop(1,ink+"00");
-        g.fillStyle = glow;
-        g.fillRect(left,top,right-left,bottom-top);
-        if (!host.dataset.firstMove) host.dataset.firstMove = direction > 0 ? "up" : "down";
-      }
-      // Follow the newest close. Shape carries the direction even without color.
-      const px = Math.round(x(shown-1) + step/2 + 10);
-      const py = Math.round(clamp(y(close),top+8,bottom-8));
-      g.save();
-      g.translate(px,py);
-      g.scale(1,direction < 0 ? -1 : 1);
-      g.fillStyle = ink;
-      g.strokeStyle = "#152326";
-      g.lineWidth = 1.5;
-      g.beginPath();
-      if (direction) {
-        g.moveTo(0,-7); g.lineTo(6,0); g.lineTo(2,0); g.lineTo(2,6);
-        g.lineTo(-2,6); g.lineTo(-2,0); g.lineTo(-6,0); g.closePath();
-      } else {
-        g.rect(-4,-1.5,8,3);
-      }
-      g.fill();
-      g.stroke();
-      g.restore();
-    }
+    const now = performance.now();
+    const calm = root?.hasAttribute("data-calm") || motionPreference.matches;
     for (let i = lo; i < hi; i++) {
       const b = bars[i],
         cx = x(i),
-        body = Math.max(1, step * 0.6);
+        body = Math.max(1, step * (w <= 650 ? .68 : .6));
+      const printed = printTimes[i-known.length];
+      if (printed !== undefined) {
+        const age = (now-printed)/bloomMs;
+        const direction = Math.sign(b[4]-bars[i-1][4]);
+        if (age >= 0 && age < 1 && direction) {
+          const strength = Math.sin(Math.PI * age) * (1-age);
+          const tint = direction > 0 ? rise : fall;
+          const cy = y(b[4]) - (calm ? 0 : direction*age*5);
+          const radius = clamp(step*1.4,9,20) * (calm ? 1 : .8+age*.6);
+          const halo = g.createRadialGradient(cx,cy,0,cx,cy,radius);
+          halo.addColorStop(0,tint+"8c");
+          halo.addColorStop(1,tint+"00");
+          g.save();
+          g.globalAlpha = strength;
+          g.shadowBlur = 0;
+          g.fillStyle = halo;
+          g.fillRect(cx-radius,cy-radius,2*radius,2*radius);
+          g.restore();
+        }
+      }
       g.fillStyle = b[4] >= b[1] ? rise : fall;
       g.shadowColor = g.fillStyle + "80";
       g.shadowBlur = 5;
@@ -295,10 +304,13 @@ export function createChart(host, known, sealed, onSkip, sound) {
   function holdScale() {
     heldScale = { min: view.min - yShift, max: view.max - yShift };
   }
+  function latestCount() {
+    return canvas.clientWidth <= 650 ? revealSessions() : Math.min(63 + sealed, total);
+  }
   function latest() {
     heldScale = null;
     yShift = 0;
-    count = Math.min(63 + sealed, total);
+    count = latestCount();
     end = total;
     bounds();
     hover = null;
@@ -338,7 +350,6 @@ export function createChart(host, known, sealed, onSkip, sound) {
   function interactive() {
     return !playing && !locked && !!view;
   }
-  replay.querySelector("button").onclick = onSkip;
   host.onclick = (e) => {
     if (!interactive()) return;
     const b = e.target.closest("button");
@@ -538,9 +549,13 @@ export function createChart(host, known, sealed, onSkip, sound) {
   resize.observe(canvas);
   if (floor) resize.observe(host.querySelector(".chart-tools"));
   return {
-    replay(f) {
+    replay(f,settle = 0) {
+      replay.hidden = false;
+      replay.style.opacity = Math.min(1,f*8)*(1-settle);
       shown = clamp(Math.round(known.length * f), 1, known.length);
-      end = count = known.length;
+      count = known.length + (latestCount()-known.length)*settle;
+      end = known.length + sealed*settle;
+      bounds();
       replay.querySelector("b").textContent = dateLabel(known[shown - 1][0]);
       draw();
     },
@@ -593,15 +608,29 @@ export function createChart(host, known, sealed, onSkip, sound) {
         min: revealStart.min + (price - revealStart.half - revealStart.min) * ease,
         max: revealStart.max + (price + revealStart.half - revealStart.max) * ease,
       };
+      if (extra.length > printTimes.length) {
+        // When several sessions arrive in one frame, accent only the newest print.
+        printTimes[extra.length-1] = performance.now();
+      }
       bars = known.concat(extra);
       shown = bars.length;
       draw();
+      if (extra.length === sealed && sealed) lightScreenEdge(extra.at(-1)[4]);
+      if (progress === 1 && !fadeFrame && printTimes.length) {
+        function fade(now) {
+          draw();
+          fadeFrame = now-printTimes.at(-1) < bloomMs ? requestAnimationFrame(fade) : 0;
+        }
+        fadeFrame = requestAnimationFrame(fade);
+      }
     },
     redraw: draw,
     closingView() {
       return { date: bars.at(-1)[0], count, responsiveZoom: true, min: view.min, max: view.max };
     },
     destroy() {
+      cancelAnimationFrame(fadeFrame);
+      landingGlow?.remove();
       resize.disconnect();
     },
   };

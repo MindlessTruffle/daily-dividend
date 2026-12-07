@@ -1,3 +1,4 @@
+import { filePhotos } from "./press-photos.js";
 export const gameSeasons = ["winter", "spring", "summer", "autumn"];
 
 export function yearRoute(completed, changed = false) {
@@ -90,10 +91,14 @@ export function newspaper(issue, month, items, extras, formatDate, esc, pressLea
   const spotlight = {section:"Trading floor",date:biggest[0],title:`${issue.symbol}’s biggest session so far: ${Math.abs(change).toFixed(1)}% ${change>=0?"higher":"lower"}`,
     body:`Shares opened at ${money(biggest[1])} and closed at ${money(biggest[4])}. That was the largest open-to-close percentage move so far this month. The session’s high was ${money(biggest[2])} and its low was ${money(biggest[3])}.`,source:"Daily Dividend price archive"};
   const articles = [...local,spotlight,wire].slice(0,4);
-  const story = (a,i) => `<article class="press-story ${i===0?"lead-story":""}"><div class="press-kicker">${esc(a.section)} · ${formatDate(a.date)}</div>
-    <h3>${esc(a.title)}</h3><details><summary>Story details</summary>
+  const story = (a,i) => {
+    const image = a === wire ? filePhotos[a.filePhoto] : a === spotlight ? filePhotos.floor :
+      a.source === "Market tape" ? filePhotos.market : filePhotos[issue.company.toLowerCase()];
+    return `<article class="press-story ${i===0?"lead-story":""}"><div class="press-kicker">${esc(a.section)} · ${formatDate(a.date)}</div>
+    <h3>${esc(a.title)}</h3><figure class="story-photo"><img loading="lazy" decoding="async" alt="${esc(image.title)}" src="${esc(image.image)}"><figcaption>File photo · ${esc(image.title)}</figcaption></figure><details><summary>Story details</summary>
     ${a.quote ? `<blockquote>“${esc(a.quote)}” <cite>— ${esc(a.source)}</cite></blockquote>` : ""}
-    <p>${esc(a.body)}</p><div class="press-credit">${esc(a.source)}${a.license ? " · CC BY-SA 4.0" : ""}</div></details></article>`;
+    <p>${esc(a.body)}</p><div class="press-credit">${esc(a.source)}${a.license ? " · CC BY-SA 4.0" : ""}</div><small class="press-credit">Photo: ${esc(image.credit)}</small></details></article>`;
+  };
   const picture = photo?.image ? `<details open class="picture-wire"><summary>Photo archive · ${formatDate(photo.date)}</summary><figure>
     <img loading="lazy" alt="${esc(photo.title)}" src="${esc(photo.image)}"><figcaption>${esc(photo.title)} · ${esc(photo.credit)}</figcaption></figure></details>` : "";
   return `<div class="broadsheet"><header><small>WALL STREET &nbsp; ✦ &nbsp; FINANCIAL EDITION</small><h2>The Dividend Dispatch</h2><div class="press-folio"><b>${issueDate}</b><span>${esc(issue.company)} · ${esc(issue.symbol)}</span></div></header><div class="press-columns">${articles.map(story).join("")}</div>${picture}</div>`;

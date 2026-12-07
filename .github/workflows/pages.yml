@@ -27,7 +27,7 @@ jobs:
           stylesheet="style.${GITHUB_SHA}.css"
           script="app.${GITHUB_SHA}.js"
           cp app.js "$script"
-          sed -i -E "s@(from \"[^\"]+\.js)\"@\1?v=${GITHUB_SHA}\"@g" "$script" desk.js vendor/descent.js market-audio.js
+          sed -i -E "s@(from \"[^\"]+\.js)\"@\1?v=${GITHUB_SHA}\"@g" "$script" desk.js edition.js vendor/descent.js market-audio.js
           sed -i "s|src=\"app.js\"|src=\"$script\"|" index.html
           sed -i "s|src=\"$script\"|src=\"$script?v=${GITHUB_SHA}\"|; s|href=\"edition.css\"|href=\"edition.css?v=${GITHUB_SHA}\"|" index.html
           cp style.css "$stylesheet"

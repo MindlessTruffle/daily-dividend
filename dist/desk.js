@@ -29,7 +29,7 @@ export function practicePopup({host,history,reduced,cue,tick,payout,report,compl
   const end = Date.parse(history.at(-1)[0]);
   const split = history.findIndex(b => Date.parse(b[0]) > end-14*86400000);
   const known = history.slice(0,split), dates = history.slice(split).map(b=>b[0]);
-  const chart = createChart(modal.querySelector(".chart-lab"),known,dates.length,()=>{},cue);
+  const chart = createChart(modal.querySelector(".chart-lab"),known,dates.length,cue);
   chart.ready();
   const plot = modal.querySelector(".chart-plot");
   const cover = document.createElement("div");

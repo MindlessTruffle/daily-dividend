@@ -332,6 +332,7 @@ function round(animateOpening = false, introducePaper = false) {
     save();
     cancelAnimationFrame(animation);
     clearTimeout(hold);
+    floor.classList.remove("replaying-year");
     explorer.ready(camera);
     const delay = current === 0 ? 2000 : DELIVERY_MS;
     if (run.deliveryDuration !== delay && run.paperWait != null) {
@@ -344,7 +345,7 @@ function round(animateOpening = false, introducePaper = false) {
       openingPaperDue = 0;
     }
     run.paperWait ??= Math.max(0, delay - (MOVE_MS - remaining));
-    if (!run.paperWait) deliverPaper(false);
+    if (!run.paperWait) deliverPaper(firstReplay);
     else schedulePaper();
     setPhase("answering");
     if (openingBell) engine.marketCue("bell");
@@ -355,15 +356,16 @@ function round(animateOpening = false, introducePaper = false) {
     else clock();
   }
   const camera = current && run.camera?.month === current ? run.camera : null;
+  const firstReplay = current === 0 && !run.openingSeen;
+  const floor = $(".trading-floor");
+  floor.classList.toggle("replaying-year",firstReplay);
   explorer = createChart(
     $(".chart-lab"),
     known,
     m.bars.length - m.cutoff - 1,
-    ready,
     name => engine.marketCue(name),
   );
   if (introducePaper) {
-    const floor = $(".trading-floor");
     floor.inert = true;
     stampHeadlines(floor);
     return;
@@ -393,26 +395,29 @@ function round(animateOpening = false, introducePaper = false) {
       ready();
       return;
     }
-    const duration = reducedMotionOn()
-        ? 300
-        : 2400,
-      entered = performance.now();
+    const reduced = reducedMotionOn();
+    const duration = reduced ? 300 : 2400;
+    const handoff = reduced ? 0 : 720;
+    const entered = performance.now();
     let lastReplayBeat = 0;
     engine.marketCue("reel-start");
     function playback(t) {
       if (phase !== "preview") return;
-      const f = Math.min(1, (t - entered) / duration);
-      explorer.replay(duration === 300 ? 1 : f);
-      const beat = Math.min(11, Math.floor(f * 12));
-      if (duration > 300 && beat > lastReplayBeat) {
+      const elapsed = Math.max(0,t-entered);
+      const f = Math.min(1,elapsed/duration);
+      const blend = handoff ? Math.max(0,Math.min(1,(elapsed-duration)/handoff)) : f;
+      const settle = blend*blend*(3-2*blend);
+      floor.style.setProperty("--replay-opacity",String(reduced ? 1 : Math.min(1,elapsed/300)));
+      explorer.replay(reduced ? 1 : f,settle);
+      const beat = Math.min(11,Math.floor(f*12));
+      if (!reduced && beat > lastReplayBeat) {
         engine.replayBeat(beat);
         lastReplayBeat = beat;
       }
-      if (f < 1) animation = requestAnimationFrame(playback);
+      if (blend < 1) animation = requestAnimationFrame(playback);
+      else ready();
     }
-    explorer.replay(duration === 300 ? 1 : 0);
-    animation = requestAnimationFrame(playback);
-    hold = setTimeout(ready, duration);
+    playback(entered);
   }
 
   function stampHeadlines(floor) {
@@ -421,9 +426,12 @@ function round(animateOpening = false, introducePaper = false) {
     const stack = document.createElement("div");
     stack.className = "headline-stack";
     const reduced = reducedMotionOn();
-    for (const story of [...floor.querySelectorAll(".press-story h3")].slice(0,2)) {
+    for (const story of [...floor.querySelectorAll(".press-story")].slice(0,2)) {
       const clipping = document.createElement("strong");
-      clipping.textContent = story.textContent;
+      const thumbnail = story.querySelector(".story-photo img").cloneNode();
+      thumbnail.loading = "eager";
+      thumbnail.alt = "";
+      clipping.append(thumbnail,story.querySelector("h3").textContent);
       stack.append(clipping);
     }
     floor.append(stack);
@@ -444,8 +452,7 @@ function round(animateOpening = false, introducePaper = false) {
       stack.remove();
       floor.inert = false;
       run.paperWait = 0;
-      deliverPaper(true);
-      paper.addEventListener("click", ready, { once: true });
+      if (!firstReplay) deliverPaper(true);
       startPreview();
     },finish);
   }
@@ -1019,7 +1026,7 @@ function guidedDaily(manual) {
   start("daily");
 }
 document.addEventListener("click", e => {
-  if (e.target.closest('[data-act="daily"], [data-act="endless"], [data-act="learn"], [data-act="home"], [data-act="more"], [data-act="share"], [data-month], .guide-note button[aria-label], .chart-replay button, .month-review a')) engine.marketCue("switch");
+  if (e.target.closest('[data-act="daily"], [data-act="endless"], [data-act="learn"], [data-act="home"], [data-act="more"], [data-act="share"], [data-month], .guide-note button[aria-label], .month-review a')) engine.marketCue("switch");
 }, true);
 document.addEventListener("click", async (e) => {
   const tab = e.target.closest("[data-view]");
