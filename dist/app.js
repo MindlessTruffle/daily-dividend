@@ -804,30 +804,12 @@ function finish(justCompleted = false) {
     '</div><div class="report-actions"><button data-act="share">Copy result</button><button data-act="more">' +
     (mode === "daily" ? "Play endless" : "Next year") +
     '</button><button data-act="home">Home</button></div></div></section>';
-  if (mode === "daily") {
-    const reminder = document.createElement("div");
-    reminder.className = "closing-reminder";
-    reminder.innerHTML = '<img alt="" src="assets/dividend/ticker-pal.png"><span>Same desk tomorrow?<small>Midnight Eastern</small></span><strong role="timer"></strong>';
-    $(".report-actions").before(reminder);
-    const nextDay = nextEasternMidnight(run.date);
-    const countdown = () => {
-      const now = Date.now();
-      if (now >= nextDay) {
-        reminder.innerHTML = '<button data-act="home">Today’s chart is ready →</button>';
-        clearInterval(clockId);
-        clockId = 0;
-        return;
-      }
-      reminder.lastElementChild.textContent = remainingClock(nextDay-now);
-    };
-    clockId = setInterval(countdown,1000);
-    countdown();
-  }
   if (wins > 0) {
     $(".report .edition").textContent = wins === 12 ? "PERFECT YEAR" : mode === "daily" ? "DAILY COMPLETE" : "YEAR COMPLETE";
     if (justCompleted && !reducedMotionOn()) celebrate(controls);
   }
   $(".report h1").focus({ preventScroll: true });
+  if (mode === "daily") closingBell(wins,justCompleted);
   $(".month-grid").onclick = (e) => {
     const button = e.target.closest("[data-month]");
     if (!button) return;
@@ -863,6 +845,57 @@ function finish(justCompleted = false) {
       '</div><footer><button data-act="close">Back to report</button></footer>';
     panel.showModal();
   };
+}
+function closingBell(wins,justCompleted) {
+  const reminder = document.createElement("div");
+  reminder.className = "closing-reminder";
+  reminder.innerHTML = '<button class="next-bell" type="button" aria-haspopup="dialog">Next daily <strong role="timer"></strong></button>';
+  $(".report-actions").before(reminder);
+
+  const popup = document.createElement("dialog");
+  popup.className = "closing-bell";
+  popup.setAttribute("aria-labelledby","closing-bell-title");
+  const units = ["Hours","Minutes","Seconds"].map(label =>
+    `<span class="clock-unit"><b>00</b><small>${label}</small></span>`).join("");
+  popup.innerHTML = `<img class="bell-ticker" src="assets/dividend/ticker-pal.png" alt="">
+    <small class="bell-score">Daily complete · ${wins}/12 correct</small>
+    <h2 id="closing-bell-title">Clocking out!</h2>
+    <p>Come back tomorrow for the next chart.</p>
+    <div class="bell-clock" role="timer">${units}</div>
+    <small class="bell-zone">Opening bell · Midnight Eastern</small>
+    <div class="bell-actions"><button data-act="share">Copy result</button><button class="bell-dismiss" autofocus>View report</button></div>`;
+  controls.append(popup);
+  const clock = popup.querySelector(".bell-clock");
+  const digits = [...clock.querySelectorAll("b")];
+  const nextDay = nextEasternMidnight(run.date);
+  const nextButton = reminder.firstElementChild;
+  nextButton.onclick = () => popup.showModal();
+  popup.querySelector(".bell-dismiss").onclick = () => popup.close();
+  popup.addEventListener("close",() => nextButton.focus({preventScroll:true}));
+  function countdown() {
+    const remaining = nextDay-Date.now();
+    if (remaining <= 0) {
+      reminder.innerHTML = '<button data-act="home">Today’s chart is ready →</button>';
+      if (popup.open) popup.close();
+      popup.remove();
+      clearInterval(clockId);
+      clockId = 0;
+      return;
+    }
+    const value = remainingClock(remaining);
+    nextButton.querySelector("strong").textContent = value;
+    clock.setAttribute("aria-label",value+" until the next daily");
+    value.split(":").forEach((pair,i) => {
+      const digit = digits[i];
+      if (digit.textContent === pair) return;
+      digit.textContent = pair;
+      if (popup.open && !reducedMotionOn())
+        digit.animate([{transform:"perspective(160px) rotateX(-56deg)",opacity:.65},{transform:"none",opacity:1}],{duration:250,easing:"ease-out"});
+    });
+  }
+  if (justCompleted && Date.now()<nextDay) popup.showModal();
+  clockId = setInterval(countdown,1000);
+  countdown();
 }
 function menu() {
   freeze();
@@ -1089,11 +1122,15 @@ document.addEventListener("click", async (e) => {
       " " +
       total() / 100 +
       "/12" +
-      (run.usedUntimed ? " · No timer" : "");
+      (run.usedUntimed ? " · No timer" : "") + "\n" + document.querySelector('link[rel="canonical"]').href;
     try {
       await navigator.clipboard.writeText(s);
+      const button = e.target.closest('[data-act="share"]');
+      button.textContent = "Copied!";
+      setTimeout(() => { button.textContent = "Copy result"; },1800);
       notify("Receipt copied.");
     } catch {
+      $(".closing-bell[open]")?.close();
       panel.innerHTML =
         '<header><h2 id="panel-title">Your receipt</h2></header><div class="panel-body"><textarea readonly aria-label="Share receipt"></textarea></div><footer><button data-act="close">Close</button></footer>';
       panel.querySelector("textarea").value = s;
