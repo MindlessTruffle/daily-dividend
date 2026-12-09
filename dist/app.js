@@ -855,14 +855,17 @@ function closingBell(wins,justCompleted) {
   const popup = document.createElement("dialog");
   popup.className = "closing-bell";
   popup.setAttribute("aria-labelledby","closing-bell-title");
-  const units = ["Hours","Minutes","Seconds"].map(label =>
-    `<span class="clock-unit"><b>00</b><small>${label}</small></span>`).join("");
-  popup.innerHTML = `<img class="bell-ticker" src="assets/dividend/ticker-pal.png" alt="">
-    <small class="bell-score">Daily complete · ${wins}/12 correct</small>
-    <h2 id="closing-bell-title">Clocking out!</h2>
-    <p>Come back tomorrow for the next chart.</p>
+  const months = run.results.map((result,i) => {
+    const state = result.points ? "correct" : result.choice ? "missed" : "no-call";
+    const label = monthName(i)+" · "+state.replace("-"," ");
+    return `<span role="img" class="bell-month ${state}" title="${label}" aria-label="${label}">${result.points ? "✓" : result.choice ? "×" : "–"}</span>`;
+  }).join("");
+  const units = ["Hours","Minutes","Seconds"].map(() =>
+    '<span class="clock-unit" aria-hidden="true"><b>00</b></span>').join("");
+  popup.innerHTML = `<h2 id="closing-bell-title"><img class="bell-ticker" src="assets/dividend/ticker-pal.png" alt=""><span aria-label="${wins} correct out of 12">${wins}<small>/12</small></span></h2>
+    <div class="bell-months" role="group" aria-label="January through December">${months}</div>
+    <div class="bell-next">Next daily in</div>
     <div class="bell-clock" role="timer">${units}</div>
-    <small class="bell-zone">Opening bell · Midnight Eastern</small>
     <div class="bell-actions"><button data-act="share">Copy result</button><button class="bell-dismiss" autofocus>View report</button></div>`;
   controls.append(popup);
   const clock = popup.querySelector(".bell-clock");

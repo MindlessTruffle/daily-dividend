@@ -275,16 +275,19 @@ dialog .broadsheet header h2 {text-transform:none;letter-spacing:-.055em}
   color:#fff5db;background:#192a32;border:3px solid #a5ddbd;box-shadow:0 0 0 4px #0a1219,0 12px 45px #060d18b5;font:22px/1.05 VT323,monospace;
 }
 .closing-bell::backdrop {background:#0a111acc}
-.closing-bell .bell-ticker {display:block;width:54px;height:54px;margin:0 auto 6px}
-.bell-score,.bell-zone {color:#b5d7c5;font:17px/1.1 VT323,monospace}
-.closing-bell h2 {font:clamp(38px,7vw,54px)/1 VT323,monospace;color:#fff0c7;margin:5px 0}
-.closing-bell p {margin:0 0 14px}
-.bell-clock,.bell-actions {display:flex;justify-content:center;gap:8px}
-.clock-unit {flex:1;max-width:88px}
-.clock-unit b {display:block;padding:3px 0 6px;color:#ffe19b;background:linear-gradient(#30434a 49%,#17252e 50%,#243640 52%);border:1px solid #5d797c;border-bottom:3px solid #0c171e;font:clamp(36px,7vw,54px)/1 VT323,monospace}
-.clock-unit small {font-size:16px;color:#d1ddd6}
-.bell-zone {display:block;margin:8px 0 14px}
+.closing-bell h2 {display:flex;align-items:center;justify-content:center;gap:10px;margin:0;color:#fff0c7;font:54px/1 VT323,monospace}
+.closing-bell h2 small {font-size:.56em;color:#bdcfc5}
+.closing-bell .bell-ticker {width:42px;height:42px}
+.bell-months {display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;max-width:310px;margin:12px auto 20px}
+.bell-month {display:grid;place-items:center;aspect-ratio:1;background:#a5e2b1;color:#173322;font:bold clamp(12px,4vw,18px)/1 monospace}
+.bell-month.missed {background:#f3a097;color:#4a211f}
+.bell-month.no-call {background:#56666a;color:#e8edeb}
+.bell-next {color:#bdcfc5;font:18px/1 VT323,monospace}
+.bell-clock,.bell-actions {display:flex;justify-content:center;align-items:center;gap:8px}
+.bell-clock {gap:0;margin:6px auto 18px}
+.clock-unit {display:flex;align-items:center}
+.clock-unit+.clock-unit::before {content:":";padding:0 3px;color:#8ea9a2}
+.clock-unit b {display:block;min-width:1.4em;padding:2px 3px 4px;color:#ffe19b;background:linear-gradient(#30434a 49%,#17252e 50%,#243640 52%);border-radius:2px;font:34px/1 VT323,monospace}
 .bell-actions button,.next-bell {font:22px VT323,monospace;padding:5px 12px;cursor:pointer;color:#efead7;background:#2b3b42;border:1px solid #82938c}
 .closing-reminder .next-bell {font-size:18px;padding:2px 12px}.next-bell strong {color:#ffe19b}
 .ds-root :is(.report-actions,.bell-actions) button[data-act="share"] {background:#8bf098;color:#102819;border:2px solid #17271d;box-shadow:0 0 0 2px #dbffd8,inset 0 -3px #56af70;font-weight:700}
-@media(max-height:430px){.closing-bell .bell-ticker{width:32px;height:32px}.closing-bell p,.bell-zone{margin-bottom:6px}}
